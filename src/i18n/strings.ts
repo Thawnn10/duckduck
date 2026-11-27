@@ -1,0 +1,444 @@
+import { Language } from '../types/game';
+
+export interface UIStrings {
+  gameSubtitle: string;
+  playNow: string;
+  worldMapBtn: string;
+  garageBtn: string;
+  collection: string;
+  leaderboard: string;
+  guide: string;
+  settings: string;
+  resume: string;
+  restart: string;
+  backToMenu: string;
+  pauseTitle: string;
+  catchBtn: string;
+  dockBtn: string;
+  dockPrompt: string;
+  deliveryPrompt: string;
+  ducksLabel: string;
+  stabilityLabel: string;
+  overloadWarn: string;
+  slippingWarn: string;
+  scoreLabel: string;
+  coinsLabel: string;
+  bestLabel: string;
+  dockedDucks: string;
+  droppedDucks: string;
+  rareBonus: string;
+  dockBonus: string;
+  missionBonus: string;
+  totalScore: string;
+  coinsReward: string;
+  newRecord: string;
+  resultTitle: string;
+  missionCleared: string;
+  missionFailed: string;
+  playAgain: string;
+  musicVolume: string;
+  sfxVolume: string;
+  musicTrackLabel: string;
+  cameraShake: string;
+  qualityPresetLabel: string;
+  targetFpsLabel: string;
+  dynamicResLabel: string;
+  fpsCounterLabel: string;
+  hapticsLabel: string;
+  sensitivity: string;
+  showJoystick: string;
+  languageLabel: string;
+  on: string;
+  off: string;
+  close: string;
+  boatsTab: string;
+  netsTab: string;
+  flairTab: string;
+  owned: string;
+  equipped: string;
+  equip: string;
+  buy: string;
+  upgrade: string;
+  maxLevel: string;
+  enabled: string;
+  enable: string;
+  caughtTimes: string;
+  undiscovered: string;
+  rarityCommon: string;
+  raritySpecial: string;
+  rarityRare: string;
+  noRecordsYet: string;
+  totalRescued: string;
+  bestHaul: string;
+  guideControlsTitle: string;
+  guideGameplayTitle: string;
+  guideRiskTitle: string;
+  guideControlsBody: string[];
+  guideGameplayBody: string[];
+  guideRiskBody: string[];
+  toastCaught: string;
+  toastDropped: string;
+  toastBonus: string;
+  toastRare: string;
+  toastDockReady: string;
+  toastBoatFull: string;
+  toastDeliveryDone: string;
+  toastMapUnlocked: string;
+  achievementUnlocked: string;
+  loadingLake: string;
+  speciesCollected: string;
+  worldSelectTitle: string;
+  weatherLabel: string;
+  timeLabel: string;
+  seasonLabel: string;
+  modeLabel: string;
+  capacityLabel: string;
+  speedLabel: string;
+  handlingLabel: string;
+  hoopLabel: string;
+  reachLabel: string;
+  swingSpeedLabel: string;
+  multiCatchLabel: string;
+  difficultyLabel: string;
+  unlockWithCoins: string;
+  lockedMilestone: string;
+  dragRotateHint: string;
+  cameraViewLabel: string;
+  authorLabel: string;
+  authorName: string;
+  uiLayoutLabel: string;
+  uiLayoutAuto: string;
+  uiLayoutPC: string;
+  uiLayoutMobile: string;
+  rotateLandscapeHint: string;
+  navWorlds: string;
+  navGarage: string;
+  navCollection: string;
+  navRank: string;
+  navGuide: string;
+}
+
+export const STRINGS: Record<Language, UIStrings> = {
+  vi: {
+    gameSubtitle: 'DUCK CATCHER – CUỘC ĐUA BẮT VỊT',
+    playNow: 'Chơi Ngay',
+    worldMapBtn: 'Bản Đồ (8 Hồ)',
+    garageBtn: 'Xưởng Thuyền & Vợt',
+    collection: 'Bộ Sưu Tập',
+    leaderboard: 'Bảng Xếp Hạng',
+    guide: 'Hướng Dẫn',
+    settings: 'Cài Đặt',
+    resume: 'Tiếp Tục',
+    restart: 'Chơi Lại',
+    backToMenu: 'Về Menu',
+    pauseTitle: 'TẠM DỪNG',
+    catchBtn: 'BẮT VỊT',
+    dockBtn: 'CẬP BẾN (E)',
+    dockPrompt: 'Đã vào vùng bến! Nhấn E hoặc nút CẬP BẾN để chốt điểm',
+    deliveryPrompt: 'Đã tới Trạm Giao Vịt! Nhấn E hoặc nút Giao Vịt!',
+    ducksLabel: 'Vịt trên thuyền',
+    stabilityLabel: 'ĐỘ ỔN ĐỊNH',
+    overloadWarn: 'Thuyền sắp quá tải! Hãy giảm tốc hoặc quay về bến!',
+    slippingWarn: 'Cẩn thận! Có chú vịt sắp trượt rơi xuống hồ!',
+    scoreLabel: 'Điểm',
+    coinsLabel: 'Xu',
+    bestLabel: 'Kỷ lục',
+    dockedDucks: 'Vịt về bến an toàn',
+    droppedDucks: 'Vịt bị rơi xuống hồ',
+    rareBonus: 'Thưởng vịt đặc biệt & hiếm',
+    dockBonus: 'Thưởng cập bến an toàn',
+    missionBonus: 'Thưởng hoàn thành nhiệm vụ',
+    totalScore: 'TỔNG ĐIỂM',
+    coinsReward: 'TIỀN THƯỞNG',
+    newRecord: 'KỶ LỤC MỚI!',
+    resultTitle: 'KẾT QUẢ CHUYẾN ĐI',
+    missionCleared: 'Hoàn thành xuất sắc nhiệm vụ!',
+    missionFailed: 'Chưa hoàn thành mục tiêu — thử lại nhé!',
+    playAgain: 'Chơi Lại',
+    musicVolume: 'Âm lượng nhạc nền',
+    sfxVolume: 'Âm lượng hiệu ứng',
+    musicTrackLabel: 'Nhạc nền',
+    cameraShake: 'Rung camera nhẹ',
+    qualityPresetLabel: 'Đồ họa thích ứng',
+    targetFpsLabel: 'Mục tiêu FPS',
+    dynamicResLabel: 'Phân giải động (Auto Scale)',
+    fpsCounterLabel: 'Hiện bộ đo FPS',
+    hapticsLabel: 'Rung phản hồi (Mobile)',
+    sensitivity: 'Độ nhạy điều khiển',
+    showJoystick: 'Hiện joystick trên PC',
+    languageLabel: 'Ngôn ngữ',
+    on: 'BẬT',
+    off: 'TẮT',
+    close: 'Đóng',
+    boatsTab: 'Xưởng Thuyền (5)',
+    netsTab: 'Xưởng Vợt (6)',
+    flairTab: 'Trang Phục Vịt',
+    owned: 'Đã sở hữu',
+    equipped: 'Đang dùng',
+    equip: 'Trang bị',
+    buy: 'Mua',
+    upgrade: 'Nâng Cấp',
+    maxLevel: 'Tối Đa',
+    enabled: 'Đang bật',
+    enable: 'Bật',
+    caughtTimes: 'Đã bắt',
+    undiscovered: 'Chưa gặp trên hồ',
+    rarityCommon: 'Thường',
+    raritySpecial: 'Đặc biệt',
+    rarityRare: 'Hiếm',
+    noRecordsYet: 'Chưa có lượt chơi nào. Hãy ra khơi bắt vịt ngay!',
+    totalRescued: 'Tổng vịt đã cứu',
+    bestHaul: 'Chở nhiều nhất',
+    guideControlsTitle: 'Điều Khiển Thuyền & Vợt (PC & Mobile)',
+    guideGameplayTitle: '8 Bản Đồ, 5 Thuyền, 6 Vợt & 6 Chế Độ',
+    guideRiskTitle: 'Hệ Thống Quá Tải, Thời Tiết & Hiệu Năng',
+    guideControlsBody: [
+      'W / A / S / D hoặc Phím Mũi Tên: Lái thuyền linh hoạt',
+      'Space hoặc Chuột Trái: Vung vợt bắt vịt (nhiều vợt bắt được 2-3 vịt cùng lúc)',
+      'E: Cập bến chốt điểm hoặc giao vịt tại điểm hẹn',
+      'C: Đổi góc nhìn Camera (Chuẩn / Chiến Thuật / Điện Ảnh)',
+      'Điện thoại: Hỗ trợ đa chạm đồng thời Joystick ảo (trái) + Nút Vợt (phải)',
+    ],
+    guideGameplayBody: [
+      'Mở khóa 8 hồ nước độc đáo từ Thung Lũng Xanh, Hồ Sen, Rừng Sương Mù, Nhiệt Đới, Mùa Thu, Hồ Băng Giá, Hồ Đêm tới Biển Giông Bão.',
+      'Nâng cấp thuyền trong Xưởng để tăng sức chứa từ 8 lên tới 40 vịt và đổi vợt chuyên dụng (Vợt Rộng, Giỏ Sâu, Cán Dài, Hai Vòng, Hoàng Kim).',
+      'Chinh phục 6 chế độ: Cổ Điển, Đua Thời Gian, Săn Vịt Hiếm, Bão Tố, Giao Hàng Bến và Thử Thách Hằng Ngày.',
+    ],
+    guideRiskBody: [
+      'Mỗi thuyền có khối lượng, độ đầm sóng và sức chứa riêng; chạy nhanh/cua gắt khi chở đầy sẽ tụt Độ Ổn Định.',
+      'Trong Cài Đặt có Adaptive Graphics (Auto/Ultra/High/Medium/Low), Target FPS 30–120/Unlimited và FPS Monitor thời gian thực.',
+    ],
+    toastCaught: 'Đã bắt được vịt!',
+    toastDropped: 'Rơi rồi!',
+    toastBonus: 'Thưởng thêm!',
+    toastRare: 'Vịt Hoàng Gia Hiếm!',
+    toastDockReady: 'Vào vùng bến — Nhấn E!',
+    toastBoatFull: 'Thuyền đã đầy — mau về bến!',
+    toastDeliveryDone: 'Giao vịt thành công! Điểm tiếp theo đã mở!',
+    toastMapUnlocked: 'Mở khóa bản đồ mới!',
+    achievementUnlocked: 'Mở Khóa Thành Tích!',
+    loadingLake: 'Đang tải thế giới hồ 3D...',
+    speciesCollected: 'Loài đã khám phá',
+    worldSelectTitle: 'CHỌN BẢN ĐỒ & MÔI TRƯỜNG',
+    weatherLabel: 'Thời tiết',
+    timeLabel: 'Buổi',
+    seasonLabel: 'Mùa',
+    modeLabel: 'Chế độ chơi',
+    capacityLabel: 'Sức chứa',
+    speedLabel: 'Tốc độ',
+    handlingLabel: 'Lái & Ổn định',
+    hoopLabel: 'Miệng vợt',
+    reachLabel: 'Tầm với',
+    swingSpeedLabel: 'Tốc độ vung',
+    multiCatchLabel: 'Bắt tối đa',
+    difficultyLabel: 'Độ khó',
+    unlockWithCoins: 'Mở khóa',
+    lockedMilestone: 'Đạt mốc hoặc mở bằng Xu',
+    dragRotateHint: 'Kéo để xoay mô hình 3D 360°',
+    cameraViewLabel: 'Góc máy',
+    authorLabel: 'Tác giả',
+    authorName: 'Thawnnn',
+    uiLayoutLabel: 'Giao diện thiết bị',
+    uiLayoutAuto: 'Tự động',
+    uiLayoutPC: 'PC / Laptop',
+    uiLayoutMobile: 'Mobile (Ngang)',
+    rotateLandscapeHint: 'Xoay ngang màn hình để chơi thoải mái nhất',
+    navWorlds: '8 Hồ',
+    navGarage: 'Xưởng 3D',
+    navCollection: 'Vịt',
+    navRank: 'Xếp Hạng',
+    navGuide: 'Hướng Dẫn',
+  },
+  en: {
+    gameSubtitle: 'DUCK CATCHER – LAKE EXPEDITION',
+    playNow: 'Play Now',
+    worldMapBtn: 'World Map (8)',
+    garageBtn: 'Boat & Net Garage',
+    collection: 'Collection',
+    leaderboard: 'Leaderboard',
+    guide: 'How to Play',
+    settings: 'Settings',
+    resume: 'Resume',
+    restart: 'Restart',
+    backToMenu: 'Main Menu',
+    pauseTitle: 'PAUSED',
+    catchBtn: 'CATCH',
+    dockBtn: 'DOCK BOAT (E)',
+    dockPrompt: 'In Dock Zone! Press E or tap DOCK BOAT to bank your haul',
+    deliveryPrompt: 'At Delivery Buoy! Press E or tap Deliver!',
+    ducksLabel: 'Ducks Onboard',
+    stabilityLabel: 'STABILITY',
+    overloadWarn: 'Boat overloaded! Slow down or head back to dock!',
+    slippingWarn: 'Watch out! A duck is slipping overboard!',
+    scoreLabel: 'Score',
+    coinsLabel: 'Coins',
+    bestLabel: 'Best',
+    dockedDucks: 'Ducks Safely Docked',
+    droppedDucks: 'Ducks Dropped',
+    rareBonus: 'Special & Rare Bonus',
+    dockBonus: 'Safe Dock Bonus',
+    missionBonus: 'Mission Completion Bonus',
+    totalScore: 'TOTAL SCORE',
+    coinsReward: 'COINS EARNED',
+    newRecord: 'NEW RECORD!',
+    resultTitle: 'EXPEDITION SUMMARY',
+    missionCleared: 'Mission Accomplished!',
+    missionFailed: 'Mission incomplete — try another run!',
+    playAgain: 'Play Again',
+    musicVolume: 'Music Volume',
+    sfxVolume: 'SFX Volume',
+    musicTrackLabel: 'Music Track',
+    cameraShake: 'Camera Micro-Shake',
+    qualityPresetLabel: 'Adaptive Quality',
+    targetFpsLabel: 'Target FPS',
+    dynamicResLabel: 'Dynamic Resolution',
+    fpsCounterLabel: 'Show FPS Monitor',
+    hapticsLabel: 'Haptic Vibration',
+    sensitivity: 'Steering Sensitivity',
+    showJoystick: 'Show Virtual Joystick on PC',
+    languageLabel: 'Language',
+    on: 'ON',
+    off: 'OFF',
+    close: 'Close',
+    boatsTab: 'Boat Garage (5)',
+    netsTab: 'Net Workshop (6)',
+    flairTab: 'Duck Flair',
+    owned: 'Owned',
+    equipped: 'Equipped',
+    equip: 'Equip',
+    buy: 'Buy',
+    upgrade: 'Upgrade',
+    maxLevel: 'Max Lv',
+    enabled: 'Active',
+    enable: 'Enable',
+    caughtTimes: 'Caught',
+    undiscovered: 'Not discovered yet',
+    rarityCommon: 'Common',
+    raritySpecial: 'Special',
+    rarityRare: 'Rare',
+    noRecordsYet: 'No runs recorded yet. Launch your boat and start catching!',
+    totalRescued: 'Total Rescued',
+    bestHaul: 'Biggest Haul',
+    guideControlsTitle: 'PC & Touch Controls',
+    guideGameplayTitle: '8 Maps, 5 Boats, 6 Nets & 6 Modes',
+    guideRiskTitle: 'Stability, Weather & Performance',
+    guideControlsBody: [
+      'W / A / S / D or Arrow Keys: Steer & row boat',
+      'Space or Left Click: Swing scoop net (multi-catch up to 3 ducks with advanced nets)',
+      'E: Dock boat at pier or complete Dock Delivery stop',
+      'C: Cycle Camera angle (Standard / Tactical / Cinematic)',
+      'Mobile: True multi-touch analog Joystick (left) + Net Catch button (right)',
+    ],
+    guideGameplayBody: [
+      'Unlock 8 distinct lake maps: Green Valley, Lotus Paradise, Misty Forest, Tropical Island, Autumn Lake, Frozen Lake, Night Glow & Stormy Ocean.',
+      'Upgrade 5 unique 3D boats (8 to 40 duck capacity) and equip 6 specialized 3D nets in the Garage & Workshop.',
+      'Play 6 modes: Classic, Time Attack, Rare Duck Hunt, Storm Challenge, Dock Delivery & Daily Challenge.',
+    ],
+    guideRiskBody: [
+      'Each boat has distinct mass, turn rate, speed, and wave stability; watch the Stability gauge when fully loaded.',
+      'Configure Adaptive Graphics (Auto/Ultra/High/Medium/Low), Target FPS (30–120/Unlimited), and live FPS telemetry in Settings.',
+    ],
+    toastCaught: 'Duck Caught!',
+    toastDropped: 'Fell Overboard!',
+    toastBonus: 'Bonus Points!',
+    toastRare: 'Rare Royal Duck!',
+    toastDockReady: 'In Dock Zone — Press E!',
+    toastBoatFull: 'Boat Full — Head to Dock!',
+    toastDeliveryDone: 'Delivery Complete! Next buoy active!',
+    toastMapUnlocked: 'New Map Unlocked!',
+    achievementUnlocked: 'Achievement Unlocked!',
+    loadingLake: 'Loading 3D Lake World...',
+    speciesCollected: 'Species Discovered',
+    worldSelectTitle: 'WORLD MAP & ENVIRONMENT',
+    weatherLabel: 'Weather',
+    timeLabel: 'Time',
+    seasonLabel: 'Season',
+    modeLabel: 'Game Mode',
+    capacityLabel: 'Capacity',
+    speedLabel: 'Top Speed',
+    handlingLabel: 'Stability',
+    hoopLabel: 'Hoop Size',
+    reachLabel: 'Reach',
+    swingSpeedLabel: 'Swing Speed',
+    multiCatchLabel: 'Multi-Catch',
+    difficultyLabel: 'Difficulty',
+    unlockWithCoins: 'Unlock',
+    lockedMilestone: 'Milestone or Coins',
+    dragRotateHint: 'Drag to rotate 3D model 360°',
+    cameraViewLabel: 'Camera',
+    authorLabel: 'Author',
+    authorName: 'Thawnnn',
+    uiLayoutLabel: 'Device UI Layout',
+    uiLayoutAuto: 'Auto',
+    uiLayoutPC: 'PC / Desktop',
+    uiLayoutMobile: 'Mobile (Landscape)',
+    rotateLandscapeHint: 'Rotate to Landscape for best view',
+    navWorlds: 'Maps',
+    navGarage: 'Garage',
+    navCollection: 'Ducks',
+    navRank: 'Ranks',
+    navGuide: 'Guide',
+  },
+};
+
+export const WEATHER_LABELS: Record<string, { vi: string; en: string; icon: string }> = {
+  sunny: { vi: 'Nắng Đẹp', en: 'Sunny', icon: '☀️' },
+  cloudy: { vi: 'Nhiều Mây', en: 'Cloudy', icon: '☁️' },
+  rainy: { vi: 'Mưa Rào', en: 'Rainy', icon: '🌧️' },
+  foggy: { vi: 'Sương Mù', en: 'Foggy', icon: '🌫️' },
+  windy: { vi: 'Gió Lớn', en: 'Windy', icon: '🍃' },
+  stormy: { vi: 'Giông Bão', en: 'Stormy', icon: '⛈️' },
+};
+
+export const TIME_LABELS: Record<string, { vi: string; en: string; icon: string }> = {
+  dawn: { vi: 'Bình Minh', en: 'Dawn', icon: '🌅' },
+  daytime: { vi: 'Ban Ngày', en: 'Daytime', icon: '🌞' },
+  sunset: { vi: 'Hoàng Hôn', en: 'Sunset', icon: '🌇' },
+  night: { vi: 'Ban Đêm', en: 'Night', icon: '🌙' },
+};
+
+export const SEASON_LABELS: Record<string, { vi: string; en: string; icon: string }> = {
+  spring: { vi: 'Xuân', en: 'Spring', icon: '🌸' },
+  summer: { vi: 'Hạ', en: 'Summer', icon: '☀️' },
+  autumn: { vi: 'Thu', en: 'Autumn', icon: '🍁' },
+  winter: { vi: 'Đông', en: 'Winter', icon: '❄️' },
+};
+
+export const MODE_LABELS: Record<string, { vi: string; en: string; descVi: string; descEn: string }> = {
+  classic: {
+    vi: 'Cổ Điển',
+    en: 'Classic',
+    descVi: 'Tự do bắt vịt, giữ ổn định và cập bến lúc thích hợp.',
+    descEn: 'Catch as many ducks as you dare and dock safely.',
+  },
+  time_attack: {
+    vi: 'Đua Thời Gian',
+    en: 'Time Attack',
+    descVi: 'Thu thập tối thiểu 10 vịt và cập bến trong 75 giây!',
+    descEn: 'Catch at least 10 ducks and dock within 75 seconds!',
+  },
+  rare_hunt: {
+    vi: 'Săn Vịt Hiếm',
+    en: 'Rare Hunt',
+    descVi: 'Tìm & bắt tối thiểu 3 Vịt Hoàng Gia lấp lánh trên hồ!',
+    descEn: 'Track down and catch at least 3 rare Royal Ducks!',
+  },
+  storm_challenge: {
+    vi: 'Thử Thách Bão',
+    en: 'Storm Challenge',
+    descVi: 'Sóng to gió lớn! Đưa 8 vịt về bến trong 80 giây.',
+    descEn: 'Brave squall waves! Dock 8 ducks within 80 seconds.',
+  },
+  dock_delivery: {
+    vi: 'Giao Vịt Bến',
+    en: 'Dock Delivery',
+    descVi: 'Bắt vịt rồi ghé 2 Trạm Phao Sáng trên hồ trước khi cập bến!',
+    descEn: 'Scoop ducks and visit 2 glowing Harbor Buoys before docking!',
+  },
+  daily_challenge: {
+    vi: 'Nhiệm Vụ Ngày',
+    en: 'Daily Challenge',
+    descVi: 'Thử thách đặc biệt hôm nay với phần thưởng Xu lớn!',
+    descEn: "Today's special expedition with bonus Coin payout!",
+  },
+};

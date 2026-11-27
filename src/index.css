@@ -1,0 +1,459 @@
+:root {
+  --font-display: 'Fredoka', 'Nunito', system-ui, -apple-system, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+  --wood-dark: #5c3317;
+  --wood-mid: #8b5226;
+  --wood-light: #c8864b;
+  --cream: #fff9eb;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  width: 100dvw;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: var(--font-body);
+  background: #8fd4fb;
+}
+
+.game-canvas-host {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.game-canvas-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+.ui-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.ui-interactive {
+  pointer-events: auto;
+}
+
+/* =========================================================================
+   CRISP VECTOR 3D GLOSSY BUTTONS (Faithful to UI Asset Sheet, Zero Jagged Edges)
+   ========================================================================= */
+.glossy-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 999px;
+  border: 2.5px solid #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+  padding: 0 12px;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 2px 0 rgba(36, 18, 4, 0.45),
+    0 -1px 0 rgba(36, 18, 4, 0.2);
+  transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.13s ease,
+    box-shadow 0.13s ease;
+}
+
+/* Top glossy glass highlight curve matching the UI sheet buttons */
+.glossy-btn::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 6%;
+  right: 6%;
+  height: 46%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.08) 100%);
+  pointer-events: none;
+}
+
+.glossy-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.035);
+  filter: brightness(1.06);
+}
+
+.glossy-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.975);
+  filter: brightness(0.97);
+}
+
+.glossy-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  filter: grayscale(0.25);
+}
+
+/* Variant Colors matching exact UI Sheet palette */
+.glossy-btn--yellow {
+  background: linear-gradient(180deg, #ffe24a 0%, #ffb71b 55%, #f58e07 100%);
+  box-shadow:
+    0 5px 0 #b85d00,
+    0 9px 18px rgba(17, 46, 76, 0.34),
+    inset 0 -3px 0 rgba(255, 210, 90, 0.45);
+}
+.glossy-btn--yellow:active:not(:disabled) {
+  box-shadow: 0 2px 0 #b85d00, 0 4px 10px rgba(17, 46, 76, 0.3);
+}
+
+.glossy-btn--blue {
+  background: linear-gradient(180deg, #4ec6ff 0%, #2491f2 55%, #166bd6 100%);
+  box-shadow:
+    0 5px 0 #0e4699,
+    0 9px 18px rgba(17, 46, 76, 0.32),
+    inset 0 -3px 0 rgba(125, 211, 252, 0.4);
+}
+.glossy-btn--blue:active:not(:disabled) {
+  box-shadow: 0 2px 0 #0e4699, 0 4px 10px rgba(17, 46, 76, 0.28);
+}
+
+.glossy-btn--purple {
+  background: linear-gradient(180deg, #c278ff 0%, #9b4bf2 55%, #7c2dd8 100%);
+  box-shadow:
+    0 5px 0 #4f1696,
+    0 9px 18px rgba(17, 46, 76, 0.32),
+    inset 0 -3px 0 rgba(216, 180, 254, 0.38);
+}
+.glossy-btn--purple:active:not(:disabled) {
+  box-shadow: 0 2px 0 #4f1696, 0 4px 10px rgba(17, 46, 76, 0.28);
+}
+
+.glossy-btn--green {
+  background: linear-gradient(180deg, #6ee85a 0%, #37c74a 55%, #229e37 100%);
+  box-shadow:
+    0 5px 0 #126b22,
+    0 9px 18px rgba(17, 46, 76, 0.32),
+    inset 0 -3px 0 rgba(167, 243, 208, 0.38);
+}
+.glossy-btn--green:active:not(:disabled) {
+  box-shadow: 0 2px 0 #126b22, 0 4px 10px rgba(17, 46, 76, 0.28);
+}
+
+.glossy-btn--coral {
+  background: linear-gradient(180deg, #ff7e6b 0%, #f04b3a 55%, #d62d20 100%);
+  box-shadow:
+    0 5px 0 #8f160d,
+    0 9px 18px rgba(17, 46, 76, 0.32),
+    inset 0 -3px 0 rgba(254, 202, 202, 0.35);
+}
+
+/* Blue Rounded-Square 3D Glossy Icon Buttons (Pause, Sound, Music, Settings, Home, Back) */
+.circle-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  border: 2.5px solid #ffffff;
+  background: linear-gradient(180deg, #4dbfff 0%, #2682ee 56%, #175ec9 100%);
+  box-shadow:
+    0 4px 0 #0f3f8f,
+    0 7px 14px rgba(12, 36, 66, 0.34),
+    inset 0 -2px 0 rgba(147, 197, 253, 0.45);
+  color: #ffffff;
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+  padding: 0;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s ease;
+}
+
+.circle-icon-btn::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 8%;
+  right: 8%;
+  height: 44%;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.08) 100%);
+  pointer-events: none;
+}
+
+.circle-icon-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.06);
+  filter: brightness(1.07);
+}
+
+.circle-icon-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.95);
+  box-shadow: 0 2px 0 #0f3f8f, 0 4px 8px rgba(12, 36, 66, 0.3);
+}
+
+.circle-icon-btn--muted {
+  filter: saturate(0.25) brightness(0.84);
+}
+
+/* Circular Glassy Net Catch Button matching Top-Right & HUD Panel in Asset Sheet */
+.net-catch-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 3.5px solid rgba(255, 255, 255, 0.92);
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(162, 212, 240, 0.34) 55%,
+    rgba(30, 86, 128, 0.44) 100%
+  );
+  backdrop-filter: blur(4px);
+  box-shadow:
+    0 8px 22px rgba(10, 38, 66, 0.38),
+    inset 0 2px 6px rgba(255, 255, 255, 0.65),
+    inset 0 -4px 8px rgba(14, 52, 86, 0.35);
+  cursor: pointer;
+  outline: none;
+  padding: 0;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+}
+
+.net-catch-btn:hover {
+  transform: scale(1.055);
+}
+
+.net-catch-btn:active {
+  transform: scale(0.93);
+}
+
+.net-catch-btn--ready {
+  border-color: #fde047;
+  box-shadow:
+    0 0 0 4px rgba(253, 224, 71, 0.45),
+    0 0 26px rgba(253, 224, 71, 0.85),
+    0 8px 22px rgba(10, 38, 66, 0.38);
+}
+
+/* Crisp HUD Counter Pill matching asset sheet dark-teal glassy capsule */
+.hud-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  max-width: 100%;
+  padding: 0 13px 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(35, 76, 108, 0.84) 0%, rgba(19, 49, 76, 0.88) 100%);
+  border: 2.5px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 4px 12px rgba(8, 28, 48, 0.34),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.45);
+}
+
+.hud-pill--compact {
+  height: 29px;
+  gap: 5px;
+  padding: 0 9px 0 6px;
+  border-width: 2px;
+  font-size: 12.5px;
+}
+
+/* Slim single-line Notification Toast Pills (kept clear of boat sightline) */
+.toast-card {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  color: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(10, 32, 56, 0.28);
+}
+
+.toast-card::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 5%;
+  right: 5%;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.04) 100%);
+  pointer-events: none;
+}
+
+.toast-card--catch {
+  background: linear-gradient(180deg, #68e357 0%, #2eb542 100%);
+  box-shadow: 0 4px 0 #157526, 0 10px 22px rgba(10, 32, 56, 0.35);
+}
+
+.toast-card--drop {
+  background: linear-gradient(180deg, #ff7168 0%, #de342a 100%);
+  box-shadow: 0 4px 0 #941710, 0 10px 22px rgba(10, 32, 56, 0.35);
+}
+
+.toast-card--bonus {
+  background: linear-gradient(180deg, #ffe047 0%, #f59a0c 100%);
+  box-shadow: 0 4px 0 #b85d00, 0 10px 22px rgba(10, 32, 56, 0.35);
+}
+
+.toast-card--achievement {
+  background: linear-gradient(135deg, #9333ea 0%, #f59e0b 100%);
+  box-shadow: 0 4px 0 #581c87, 0 10px 26px rgba(88, 28, 135, 0.48);
+}
+
+/* Gentle animations */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes pulseSoft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+
+@keyframes pulseDanger {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.06) rotate(-2deg); }
+  75% { transform: scale(1.06) rotate(2deg); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.84) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.02) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes toastPop {
+  0% { opacity: 0; transform: translateY(16px) scale(0.84); }
+  16% { opacity: 1; transform: translateY(0) scale(1.03); }
+  26% { transform: translateY(0) scale(1); }
+  84% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.94); }
+}
+
+.anim-float {
+  animation: floatSlow 3.4s ease-in-out infinite;
+}
+
+.anim-pulse-soft {
+  animation: pulseSoft 2.1s ease-in-out infinite;
+}
+
+.anim-danger {
+  animation: pulseDanger 0.55s ease-in-out infinite;
+}
+
+.anim-pop-in {
+  animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-toast {
+  animation: toastPop 1.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Warm Wooden & Cream Panels */
+.lake-panel {
+  background: linear-gradient(180deg, #fffdf5 0%, #f8ecd2 100%);
+  border: 4px solid #8c5224;
+  box-shadow:
+    0 0 0 3px #f8da99,
+    0 20px 48px rgba(12, 36, 62, 0.48),
+    inset 0 2px 0 rgba(255, 255, 255, 0.92);
+  border-radius: 28px;
+  color: #462712;
+}
+
+.lake-panel-header {
+  background: linear-gradient(180deg, #bf7538 0%, #8a4c1e 100%);
+  border: 3px solid #5c2e0d;
+  border-radius: 18px;
+  color: #fffbf2;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(48, 22, 5, 0.65);
+  box-shadow: 0 4px 0 rgba(70, 35, 10, 0.42), inset 0 2px 0 rgba(255, 232, 185, 0.4);
+}
+
+.lake-card {
+  background: rgba(255, 255, 255, 0.84);
+  border: 2px solid #e2c897;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(84, 52, 20, 0.08);
+}
+
+/* Custom Range Slider */
+.lake-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #0284c7);
+  border: 2px solid #1e5785;
+  outline: none;
+}
+
+.lake-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe259 0%, #f59e0b 100%);
+  border: 3px solid #78350f;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.lake-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe259 0%, #f59e0b 100%);
+  border: 3px solid #78350f;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.lake-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.lake-scroll::-webkit-scrollbar-track {
+  background: rgba(139, 82, 38, 0.1);
+  border-radius: 999px;
+}
+.lake-scroll::-webkit-scrollbar-thumb {
+  background: rgba(139, 82, 38, 0.42);
+  border-radius: 999px;
+}

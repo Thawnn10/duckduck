@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <rect width="800" height="520" fill="#eef6ff" rx="18"/>
+  <text x="400" y="38" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="22" fill="#1e3a5f">CONCEPT SHEET — WIDE FISHING BOAT (Capacity: 15 Ducks)</text>
+  <!-- Top View -->
+  <g transform="translate(130, 175)">
+    <text x="0" y="-95" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#475569">TOP VIEW</text>
+    <path d="M0 -85 Q58 -35 48 75 L-48 75 Q-58 -35 0 -85 Z" fill="#7f4d28" stroke="#332010" stroke-width="3"/>
+         <path d="M0 -72 Q42 -30 35 64 L-35 64 Q-42 -30 0 -72 Z" fill="#b97b45" stroke="#332010" stroke-width="2"/>
+    <rect x="-36" y="18" width="72" height="16" rx="4" fill="#4c2c15"/>
+  </g>
+  <!-- Side View -->
+  <g transform="translate(410, 175)">
+    <text x="0" y="-95" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#475569">SIDE VIEW</text>
+    <path d="M-110 -12 Q0 2 115 -28 L95 28 L-95 28 Z" fill="#7f4d28" stroke="#332010" stroke-width="3"/>
+    <path d="M-104 -4 Q0 8 108 -18" stroke="#38bdf8" stroke-width="6" fill="none"/>
+    
+  </g>
+  <!-- Front & Back Views -->
+  <g transform="translate(650, 130)">
+    <text x="0" y="-50" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#475569">FRONT / BACK</text>
+    <path d="M-55 -10 L55 -10 L38 30 L-38 30 Z" fill="#7f4d28" stroke="#332010" stroke-width="3"/>
+    <rect x="-58" y="-16" width="116" height="8" rx="4" fill="#4c2c15"/>
+  </g>
+  <!-- 3/4 View -->
+  <g transform="translate(400, 390)">
+    <text x="0" y="-85" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="14" fill="#1e3a5f">3/4 PERSPECTIVE VIEW</text>
+    <ellipse cx="0" cy="48" rx="145" ry="26" fill="#bae6fd" opacity="0.7"/>
+    <path d="M-115 -18 L20 -55 L125 -8 L105 34 L-20 55 L-115 20 Z" fill="#7f4d28" stroke="#332010" stroke-width="3"/>
+    <path d="M-95 -12 L18 -42 L102 -6 L-12 28 Z" fill="#b97b45" stroke="#332010" stroke-width="2"/>
+  </g>
+</svg>

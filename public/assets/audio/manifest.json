@@ -1,0 +1,15 @@
+{
+  "description": "Procedural Web Audio API synthesizer sounds (zero network latency, full volume & mute control)",
+  "tracks": [
+    "lakeside-marimba-bgm",
+    "sfx-net-whoosh",
+    "sfx-water-splash",
+    "sfx-duck-quack",
+    "sfx-catch-chime",
+    "sfx-rare-fanfare",
+    "sfx-overload-warning",
+    "sfx-duck-drop",
+    "sfx-dock-complete",
+    "sfx-ui-click"
+  ]
+}

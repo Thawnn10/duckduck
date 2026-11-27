@@ -1,0 +1,20 @@
+{
+  "description": "3D Low-Poly Voxel procedural models generated at runtime with RoundedBoxGeometry and PBR materials",
+  "models": [
+    "wooden-boat-classic",
+    "wooden-boat-turquoise",
+    "wooden-boat-crimson",
+    "wooden-boat-royal",
+    "scoop-net",
+    "voxel-captain",
+    "duck-classic",
+    "duck-white",
+    "duck-hat",
+    "duck-scarf",
+    "duck-cool",
+    "duck-royal",
+    "wooden-dock",
+    "lake-islands-pagoda-lighthouse",
+    "lilypads-lotus-buoys-logs"
+  ]
+}

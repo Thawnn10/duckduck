@@ -1,0 +1,112 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.thawnnn.duckcatcher"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="24"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.VIBRATE" />
+11-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:4:5-66
+11-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:4:22-63
+12    <uses-permission android:name="android.permission.INTERNET" />
+12-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:5:5-67
+12-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:5:22-64
+13
+14    <uses-feature
+14-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:7:5-78
+15        android:glEsVersion="0x00020000"
+15-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:7:19-51
+16        android:required="true" />
+16-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:7:52-75
+17
+18    <permission
+18-->[androidx.core:core:1.9.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\59c9d268f4a8aa858a1150c4df3ba8d9\transformed\core-1.9.0\AndroidManifest.xml:22:5-24:47
+19        android:name="com.thawnnn.duckcatcher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+19-->[androidx.core:core:1.9.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\59c9d268f4a8aa858a1150c4df3ba8d9\transformed\core-1.9.0\AndroidManifest.xml:23:9-81
+20        android:protectionLevel="signature" />
+20-->[androidx.core:core:1.9.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\59c9d268f4a8aa858a1150c4df3ba8d9\transformed\core-1.9.0\AndroidManifest.xml:24:9-44
+21
+22    <uses-permission android:name="com.thawnnn.duckcatcher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+22-->[androidx.core:core:1.9.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\59c9d268f4a8aa858a1150c4df3ba8d9\transformed\core-1.9.0\AndroidManifest.xml:26:5-97
+22-->[androidx.core:core:1.9.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\59c9d268f4a8aa858a1150c4df3ba8d9\transformed\core-1.9.0\AndroidManifest.xml:26:22-94
+23
+24    <application
+24-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:9:5-34:19
+25        android:allowBackup="true"
+25-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:10:9-35
+26        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+26-->[androidx.core:core:1.9.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\59c9d268f4a8aa858a1150c4df3ba8d9\transformed\core-1.9.0\AndroidManifest.xml:28:18-86
+27        android:debuggable="true"
+28        android:extractNativeLibs="false"
+29        android:hardwareAccelerated="true"
+29-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:11:9-43
+30        android:icon="@mipmap/ic_launcher"
+30-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:12:9-43
+31        android:label="@string/app_name"
+31-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:13:9-41
+32        android:roundIcon="@mipmap/ic_launcher"
+32-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:14:9-48
+33        android:supportsRtl="true"
+33-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:15:9-35
+34        android:theme="@style/Theme.DuckCatcher"
+34-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:16:9-49
+35        android:usesCleartextTraffic="false" >
+35-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:17:9-45
+36        <meta-data
+36-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:19:9-21:39
+37            android:name="author"
+37-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:20:13-34
+38            android:value="Thawnnn" />
+38-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:21:13-36
+39
+40        <activity
+40-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:23:9-33:20
+41            android:name="com.thawnnn.duckcatcher.MainActivity"
+41-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:24:13-41
+42            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+42-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:25:13-113
+43            android:exported="true"
+43-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:26:13-36
+44            android:launchMode="singleTop"
+44-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:27:13-43
+45            android:screenOrientation="sensorLandscape" >
+45-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:28:13-56
+46            <intent-filter>
+46-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:29:13-32:29
+47                <action android:name="android.intent.action.MAIN" />
+47-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:30:17-69
+47-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:30:25-66
+48
+49                <category android:name="android.intent.category.LAUNCHER" />
+49-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:31:17-77
+49-->D:\code\duckduck\android\app\src\main\AndroidManifest.xml:31:27-74
+50            </intent-filter>
+51        </activity>
+52
+53        <provider
+53-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\a01e3cb6945e078071382b573d5ad25b\transformed\emoji2-1.2.0\AndroidManifest.xml:24:9-32:20
+54            android:name="androidx.startup.InitializationProvider"
+54-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\a01e3cb6945e078071382b573d5ad25b\transformed\emoji2-1.2.0\AndroidManifest.xml:25:13-67
+55            android:authorities="com.thawnnn.duckcatcher.androidx-startup"
+55-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\a01e3cb6945e078071382b573d5ad25b\transformed\emoji2-1.2.0\AndroidManifest.xml:26:13-68
+56            android:exported="false" >
+56-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\a01e3cb6945e078071382b573d5ad25b\transformed\emoji2-1.2.0\AndroidManifest.xml:27:13-37
+57            <meta-data
+57-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\a01e3cb6945e078071382b573d5ad25b\transformed\emoji2-1.2.0\AndroidManifest.xml:29:13-31:52
+58                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+58-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\a01e3cb6945e078071382b573d5ad25b\transformed\emoji2-1.2.0\AndroidManifest.xml:30:17-75
+59                android:value="androidx.startup" />
+59-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\a01e3cb6945e078071382b573d5ad25b\transformed\emoji2-1.2.0\AndroidManifest.xml:31:17-49
+60            <meta-data
+60-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\97436c8c6ca963f3c8d69867724bf019\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:31:13-33:52
+61                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+61-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\97436c8c6ca963f3c8d69867724bf019\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:32:17-78
+62                android:value="androidx.startup" />
+62-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\Thanhh\.gradle\caches\8.14.2\transforms\97436c8c6ca963f3c8d69867724bf019\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:33:17-49
+63        </provider>
+64    </application>
+65
+66</manifest>

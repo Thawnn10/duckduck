@@ -1,0 +1,9 @@
+{
+  "description": "Procedural canvas textures and water normal/wave shaders used by the 3D scene",
+  "textures": [
+    "scoop-net-woven-lattice-canvas",
+    "lake-water-glsl-shader",
+    "sky-dome-glsl-shader",
+    "dock-signboard-canvas"
+  ]
+}
