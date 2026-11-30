@@ -1,47 +1,32 @@
 import * as THREE from 'three';
 import {
-  getBarkPBR,
-  getFoliagePBR,
-  getRockPBR,
-  getWoodPBR,
-  getWovenPBR,
-} from '../materials/ProceduralTextures';
+  getBarkMat,
+  getFoliageMat,
+  getMetalMat,
+  getPaintedAccentMat,
+  getRockMat,
+  getRoofTileMat,
+  getStuccoMat,
+  getWarmWindowGlassMat,
+  getWoodMat,
+  getWovenMat,
+} from '../materials/MaterialLibrary';
+import { addGroundingContactShadow, applyVertexHeightAO, batchStaticGroup } from '../WorldOptimizer';
 
-// Cached shared materials for consistent stylized PBR palette & high FPS
 function makeWoodMat(hex: string, planks = 4, nails = true): THREE.MeshStandardMaterial {
-  const pbr = getWoodPBR(hex, planks, nails);
-  return new THREE.MeshStandardMaterial({
-    map: pbr.map,
-    bumpMap: pbr.bumpMap,
-    bumpScale: 0.035,
-    roughnessMap: pbr.roughnessMap,
-    roughness: 0.76,
-  });
+  return getWoodMat(hex, planks, nails, 0.75);
 }
 
 function makeRockMat(hex = '#8a867c', mossy = true): THREE.MeshStandardMaterial {
-  const pbr = getRockPBR(hex, mossy);
-  return new THREE.MeshStandardMaterial({
-    map: pbr.map,
-    bumpMap: pbr.bumpMap,
-    bumpScale: 0.06,
-    roughness: 0.88,
-    flatShading: true,
-  });
+  return getRockMat(hex, mossy, true, true);
 }
 
 function makeFoliageMat(hex: string): THREE.MeshStandardMaterial {
-  const pbr = getFoliagePBR(hex);
-  return new THREE.MeshStandardMaterial({
-    map: pbr.map,
-    bumpMap: pbr.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.82,
-  });
+  return getFoliageMat(hex, 0.8);
 }
 
 /**
- * Faceted stylized rock boulder with organic vertex variation (5 shape seeds).
+ * Faceted stylized rock boulder with organic vertex variation + baked waterline/base height AO.
  */
 export function buildSculptedRock(
   radius: number,
@@ -63,6 +48,7 @@ export function buildSculptedRock(
     pos.setXYZ(i, x * n, y * (y < 0 ? 0.62 : 0.84) * n, z * n);
   }
   geo.computeVertexNormals();
+  applyVertexHeightAO(geo, -radius * 0.62, radius * 0.84, 0.64);
   const mesh = new THREE.Mesh(geo, makeRockMat(color, mossy));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -81,13 +67,7 @@ export function buildStylizedTree(
   const g = new THREE.Group();
   g.scale.setScalar(scale);
 
-  const barkPBR = getBarkPBR(variant === 'sakura' ? '#633c2a' : '#74482a');
-  const barkMat = new THREE.MeshStandardMaterial({
-    map: barkPBR.map,
-    bumpMap: barkPBR.bumpMap,
-    bumpScale: 0.06,
-    roughness: 0.88,
-  });
+  const barkMat = getBarkMat(variant === 'sakura' ? '#633c2a' : '#74482a');
 
   // Curved organic trunk via CatmullRom + TubeGeometry
   const leanX = Math.sin(seed * 2.3) * 0.35;
@@ -179,7 +159,7 @@ export function buildStylizedTree(
         g.add(strand);
       }
     } else if (variant === 'orchard') {
-      const fruitMat = new THREE.MeshStandardMaterial({ color: '#ff6b4a', roughness: 0.38 });
+      const fruitMat = getPaintedAccentMat('#ff6b4a', 0.38);
       for (let f = 0; f < 5; f++) {
         const ang = (f / 5) * Math.PI * 2 + 0.5;
         const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), fruitMat);
@@ -218,7 +198,7 @@ export function buildBushCluster(seed = 1, flowerColor?: string): THREE.Group {
   g.add(m3);
 
   if (flowerColor) {
-    const fMat = new THREE.MeshStandardMaterial({ color: flowerColor, roughness: 0.45 });
+    const fMat = getPaintedAccentMat(flowerColor, 0.45);
     for (let i = 0; i < 4; i++) {
       const ang = (i / 4) * Math.PI * 2 + seed;
       const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 6), fMat);
@@ -226,6 +206,7 @@ export function buildBushCluster(seed = 1, flowerColor?: string): THREE.Group {
       g.add(fl);
     }
   }
+  batchStaticGroup(g);
   return g;
 }
 
@@ -234,8 +215,8 @@ export function buildBushCluster(seed = 1, flowerColor?: string): THREE.Group {
  */
 export function buildReedCluster(seed = 1): THREE.Group {
   const g = new THREE.Group();
-  const stalkMat = new THREE.MeshStandardMaterial({ color: '#4d9c40', roughness: 0.78 });
-  const headMat = new THREE.MeshStandardMaterial({ color: '#6b3e1f', roughness: 0.92 });
+  const stalkMat = getPaintedAccentMat('#4d9c40', 0.78);
+  const headMat = getPaintedAccentMat('#6b3e1f', 0.92);
 
   for (let i = 0; i < 6; i++) {
     const ang = (i / 6) * Math.PI * 2 + seed;
@@ -260,6 +241,7 @@ export function buildReedCluster(seed = 1): THREE.Group {
       g.add(head);
     }
   }
+  batchStaticGroup(g);
   return g;
 }
 
@@ -283,6 +265,7 @@ function getLilyPadGeo(): THREE.BufferGeometry {
     bevelSegments: 2,
   });
   geo.rotateX(-Math.PI / 2);
+  geo.userData.shared = true;
   sharedLilyPadGeo = geo;
   return geo;
 }
@@ -303,9 +286,9 @@ export function buildLilyPadAndLotus(
   if (hasFlower) {
     const outerCol = flowerHue === 'pink' ? '#ff84ad' : '#fff8f0';
     const innerCol = flowerHue === 'pink' ? '#ffb7d0' : '#fffdf9';
-    const outerMat = new THREE.MeshStandardMaterial({ color: outerCol, roughness: 0.45 });
-    const innerMat = new THREE.MeshStandardMaterial({ color: innerCol, roughness: 0.4 });
-    const centerMat = new THREE.MeshStandardMaterial({ color: '#ffd43b', roughness: 0.35 });
+    const outerMat = getPaintedAccentMat(outerCol, 0.45);
+    const innerMat = getPaintedAccentMat(innerCol, 0.4);
+    const centerMat = getPaintedAccentMat('#ffd43b', 0.35);
 
     // Outer ring of 7 sculpted lotus petals
     for (let i = 0; i < 7; i++) {
@@ -332,6 +315,7 @@ export function buildLilyPadAndLotus(
     stamen.position.set(0, 0.2, 0);
     g.add(stamen);
   }
+  batchStaticGroup(g);
   return g;
 }
 
@@ -340,14 +324,8 @@ export function buildLilyPadAndLotus(
  */
 export function buildFloatingLog(seed = 1): THREE.Group {
   const g = new THREE.Group();
-  const barkPBR = getBarkPBR('#724829');
-  const barkMat = new THREE.MeshStandardMaterial({
-    map: barkPBR.map,
-    bumpMap: barkPBR.bumpMap,
-    bumpScale: 0.06,
-    roughness: 0.88,
-  });
-  const endMat = new THREE.MeshStandardMaterial({ color: '#cfa36e', roughness: 0.78 });
+  const barkMat = getBarkMat('#724829');
+  const endMat = getPaintedAccentMat('#cfa36e', 0.78);
   const len = 2.4 + (seed % 3) * 0.45;
   const rad = 0.28 + (seed % 2) * 0.06;
 
@@ -367,13 +345,13 @@ export function buildFloatingLog(seed = 1): THREE.Group {
   if (seed % 2 === 0) {
     const stem = new THREE.Mesh(
       new THREE.CylinderGeometry(0.035, 0.045, 0.16, 8),
-      new THREE.MeshStandardMaterial({ color: '#fff7e6', roughness: 0.7 }),
+      getPaintedAccentMat('#fff7e6', 0.7),
     );
     stem.position.set(0.35, 0.46, 0.02);
     g.add(stem);
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      new THREE.MeshStandardMaterial({ color: '#ff5d47', roughness: 0.45 }),
+      getPaintedAccentMat('#ff5d47', 0.45),
     );
     cap.position.set(0.35, 0.53, 0.02);
     g.add(cap);
@@ -386,9 +364,9 @@ export function buildFloatingLog(seed = 1): THREE.Group {
  */
 export function buildChannelBuoy(): THREE.Group {
   const g = new THREE.Group();
-  const redMat = new THREE.MeshStandardMaterial({ color: '#ea4c38', roughness: 0.42 });
-  const whiteMat = new THREE.MeshStandardMaterial({ color: '#fffaf0', roughness: 0.48 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#394554', roughness: 0.38, metalness: 0.72 });
+  const redMat = getPaintedAccentMat('#ea4c38', 0.42);
+  const whiteMat = getPaintedAccentMat('#fffaf0', 0.48);
+  const ironMat = getMetalMat('#394554', 0.76, 0.36);
 
   const floatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.36, 16), redMat);
   floatBase.position.y = 0.12;
@@ -411,16 +389,12 @@ export function buildChannelBuoy(): THREE.Group {
 
   const lamp = new THREE.Mesh(
     new THREE.SphereGeometry(0.17, 12, 10),
-    new THREE.MeshStandardMaterial({
-      color: '#fff1a8',
-      emissive: '#ffb703',
-      emissiveIntensity: 1.35,
-      roughness: 0.2,
-    }),
+    getWarmWindowGlassMat(),
   );
   lamp.position.y = 1.42;
   g.add(lamp);
 
+  batchStaticGroup(g);
   return g;
 }
 
@@ -432,7 +406,7 @@ export function buildWoodenBarrel(scale = 1): THREE.Group {
   g.scale.setScalar(scale);
 
   const woodMat = makeWoodMat('#9a5b2c', 6, false);
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#3a424d', roughness: 0.38, metalness: 0.76 });
+  const ironMat = getMetalMat('#3a424d', 0.76, 0.38);
 
   const pts = [
     new THREE.Vector2(0.01, 0),
@@ -458,6 +432,7 @@ export function buildWoodenBarrel(scale = 1): THREE.Group {
     hoop.position.y = hy;
     g.add(hoop);
   }
+  batchStaticGroup(g);
   return g;
 }
 
@@ -473,12 +448,7 @@ export function buildFloatingLantern(): THREE.Group {
 
   const paper = new THREE.Mesh(
     new THREE.CylinderGeometry(0.24, 0.28, 0.44, 8),
-    new THREE.MeshStandardMaterial({
-      color: '#fff6d6',
-      emissive: '#ffaa33',
-      emissiveIntensity: 0.95,
-      roughness: 0.5,
-    }),
+    getWarmWindowGlassMat(),
   );
   paper.position.y = 0.3;
   g.add(paper);
@@ -487,6 +457,7 @@ export function buildFloatingLantern(): THREE.Group {
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.52;
   g.add(rim);
+  batchStaticGroup(g);
   return g;
 }
 
@@ -549,9 +520,10 @@ export function buildUniqueIsland(
   reeds.position.set(radius * 0.86, 0.02, radius * 0.28);
   g.add(reeds);
 
-  const roofMat = new THREE.MeshStandardMaterial({ color: '#3b4a5e', roughness: 0.62 });
+  const roofMat = getRoofTileMat('#3b4a5e', 2, 2);
   const redWoodMat = makeWoodMat('#b54632', 4, false);
   const oakWoodMat = makeWoodMat('#9c5f2e', 4, true);
+  const goldMat = getMetalMat('#ffbe2e', 0.78, 0.24);
 
   if (variant === 0) {
     // ISLAND 0: Sakura Blossom & Lakeside Wooden Gazebo
@@ -581,7 +553,7 @@ export function buildUniqueIsland(
     g.add(roof);
     const finial = new THREE.Mesh(
       new THREE.SphereGeometry(0.24, 10, 8),
-      new THREE.MeshStandardMaterial({ color: '#ffbe2e', metalness: 0.7, roughness: 0.25 }),
+      goldMat,
     );
     finial.position.set(1.2, 4.92, 0.7);
     g.add(finial);
@@ -615,7 +587,7 @@ export function buildUniqueIsland(
     g.add(eave2);
     const spire = new THREE.Mesh(
       new THREE.CylinderGeometry(0.05, 0.14, 0.85, 8),
-      new THREE.MeshStandardMaterial({ color: '#ffbe2e', metalness: 0.75, roughness: 0.25 }),
+      goldMat,
     );
     spire.position.set(1.1, 5.9, 0.4);
     g.add(spire);
@@ -658,11 +630,7 @@ export function buildUniqueIsland(
     g.add(ped);
     const fireBox = new THREE.Mesh(
       new THREE.CylinderGeometry(0.32, 0.32, 0.55, 6),
-      new THREE.MeshStandardMaterial({
-        color: '#fff1a6',
-        emissive: '#ffaa22',
-        emissiveIntensity: 1.0,
-      }),
+      getWarmWindowGlassMat(),
     );
     fireBox.position.set(1.5, 2.35, 0.8);
     g.add(fireBox);
@@ -682,8 +650,8 @@ export function buildUniqueIsland(
     crag.position.set(0, 1.5, 0);
     g.add(crag);
 
-    const redM = new THREE.MeshStandardMaterial({ color: '#e64c38', roughness: 0.46 });
-    const whiteM = new THREE.MeshStandardMaterial({ color: '#fff8ee', roughness: 0.52 });
+    const redM = getPaintedAccentMat('#e64c38', 0.46);
+    const whiteM = getPaintedAccentMat('#fff8ee', 0.52);
     const stripes = [whiteM, redM, whiteM, redM, whiteM];
     for (let i = 0; i < stripes.length; i++) {
       const rBot = 1.45 - i * 0.12;
@@ -698,12 +666,7 @@ export function buildUniqueIsland(
     g.add(gallery);
     const beacon = new THREE.Mesh(
       new THREE.CylinderGeometry(0.75, 0.78, 1.1, 16),
-      new THREE.MeshStandardMaterial({
-        color: '#fff4b8',
-        emissive: '#ffbf2e',
-        emissiveIntensity: 1.5,
-        roughness: 0.15,
-      }),
+      getWarmWindowGlassMat(),
     );
     beacon.position.y = 10.6;
     g.add(beacon);
@@ -734,14 +697,8 @@ export function buildDetailedWoodenDock(): {
   const plankMatA = makeWoodMat('#a86835', 2, true);
   const plankMatB = makeWoodMat('#985a2b', 2, true);
   const beamMat = makeWoodMat('#6b3c19', 2, false);
-  const ropePBR = getWovenPBR('#e0be80', true);
-  const ropeMat = new THREE.MeshStandardMaterial({
-    map: ropePBR.map,
-    bumpMap: ropePBR.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.88,
-  });
-  const ironMat = new THREE.MeshStandardMaterial({ color: '#39434f', roughness: 0.36, metalness: 0.76 });
+  const ropeMat = getWovenMat('#e0be80', true);
+  const ironMat = getMetalMat('#39434f', 0.82, 0.34);
 
   // Underlying longitudinal timber beams
   for (const bx of [-2.45, 0, 2.45]) {
@@ -838,8 +795,8 @@ export function buildDetailedWoodenDock(): {
   group.add(bail);
 
   // Red-and-white lifebuoy mounted to dock side piling
-  const buoyRed = new THREE.MeshStandardMaterial({ color: '#f04e37', roughness: 0.44 });
-  const buoyWhite = new THREE.MeshStandardMaterial({ color: '#fff9ee', roughness: 0.5 });
+  const buoyRed = getPaintedAccentMat('#f04e37', 0.44);
+  const buoyWhite = getPaintedAccentMat('#fff9ee', 0.5);
   const lifebuoy = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.12, 12, 22), buoyRed);
   lifebuoy.rotation.y = Math.PI / 2;
   lifebuoy.position.set(-3.36, 1.5, 25.6);
@@ -872,6 +829,7 @@ export function buildDetailedWoodenDock(): {
   });
   const lanternBody = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.44, 8), beaconMat);
   lanternBody.position.set(2.02, 3.25, 23.8);
+  lanternBody.userData.noBatch = true;
   group.add(lanternBody);
   const lanternRoof = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.22, 8), ironMat);
   lanternRoof.position.set(2.02, 3.55, 23.8);
@@ -954,7 +912,11 @@ export function buildDetailedWoodenDock(): {
   );
   flagMesh.position.set(-5.15, 5.05, 40.0);
   flagMesh.castShadow = true;
+  flagMesh.userData.noBatch = true;
   group.add(flagMesh);
+
+  addGroundingContactShadow(group, 1.35, 1.35, 0.91, 0.42).position.set(2.1, 0.91, 27.4);
+  batchStaticGroup(group);
 
   return {
     group,
@@ -970,15 +932,20 @@ export function buildDetailedWoodenDock(): {
  */
 export function buildHorizonLandscape(): THREE.Group {
   const g = new THREE.Group();
+  const quads = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+  const addQuad = (obj: THREE.Object3D, x: number, z: number) => {
+    const idx = (x >= 0 ? 1 : 0) + (z >= 0 ? 2 : 0);
+    quads[idx].add(obj);
+  };
 
-  // Layer 1: Rolling green lakeside foothills (radius ~122)
+  // Layer 1: Rolling green lakeside foothills (radius ~152 for expanded 112m lake)
   const nearHillCols = ['#58b04c', '#64bd55', '#4b9c43', '#71c760'];
-  for (let i = 0; i < 24; i++) {
-    const ang = (i / 24) * Math.PI * 2;
-    const dist = 122 + (i % 3) * 10;
+  for (let i = 0; i < 26; i++) {
+    const ang = (i / 26) * Math.PI * 2;
+    const dist = 152 + (i % 3) * 12;
     const hx = Math.cos(ang) * dist;
     const hz = Math.sin(ang) * dist;
-    const rad = 18 + (i % 4) * 5;
+    const rad = 20 + (i % 4) * 6;
     const hill = new THREE.Mesh(
       new THREE.SphereGeometry(rad, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
       makeFoliageMat(nearHillCols[i % nearHillCols.length]),
@@ -986,46 +953,46 @@ export function buildHorizonLandscape(): THREE.Group {
     hill.scale.set(1.45, 0.62 + (i % 3) * 0.16, 1.15);
     hill.position.set(hx, -1.2, hz);
     hill.rotation.y = ang;
-    g.add(hill);
+    addQuad(hill, hx, hz);
 
     if (i % 2 === 0) {
-      const tr = buildStylizedTree(i % 6 === 0 ? 'sakura' : i % 4 === 0 ? 'pine' : 'oak', 2.0, i + 11);
-      tr.position.set(Math.cos(ang) * (dist - 12), 1.4, Math.sin(ang) * (dist - 12));
-      g.add(tr);
+      const tx = Math.cos(ang) * (dist - 12);
+      const tz = Math.sin(ang) * (dist - 12);
+      const tr = buildStylizedTree(i % 6 === 0 ? 'sakura' : i % 4 === 0 ? 'pine' : 'oak', 2.2, i + 11);
+      tr.position.set(tx, 1.4, tz);
+      addQuad(tr, tx, tz);
     }
   }
 
-  // Layer 2: Taller soft blue-green mountain range in far background (radius ~178)
-  const farMountainMat = new THREE.MeshStandardMaterial({
-    color: '#6ca4a8',
-    roughness: 0.92,
-    flatShading: true,
-  });
-  for (let i = 0; i < 18; i++) {
-    const ang = (i / 18) * Math.PI * 2 + 0.18;
-    const dist = 176 + (i % 3) * 16;
-    const h = 32 + (i % 4) * 11;
-    const r = 28 + (i % 3) * 8;
+  // Layer 2: Taller soft blue-green mountain range in far background (radius ~215)
+  const farMountainMat = getRockMat('#6ca4a8', false, true, false);
+  for (let i = 0; i < 20; i++) {
+    const ang = (i / 20) * Math.PI * 2 + 0.18;
+    const dist = 215 + (i % 3) * 18;
+    const mx = Math.cos(ang) * dist;
+    const mz = Math.sin(ang) * dist;
+    const h = 38 + (i % 4) * 12;
+    const r = 32 + (i % 3) * 8;
     const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), farMountainMat);
-    peak.position.set(Math.cos(ang) * dist, h * 0.42 - 3, Math.sin(ang) * dist);
+    peak.position.set(mx, h * 0.42 - 3, mz);
     peak.rotation.y = ang;
-    g.add(peak);
+    addQuad(peak, mx, mz);
   }
 
-  // Cozy lakeside wooden house on north-west shore
+  // Cozy lakeside wooden house on north-west distant ridge
   const cabin = new THREE.Group();
-  cabin.position.set(-92, 1.8, -56);
+  cabin.position.set(-124, 1.8, -74);
   cabin.rotation.y = 0.62;
   const cabinWood = makeWoodMat('#b3713c', 5, false);
-  const cabinRoof = new THREE.MeshStandardMaterial({ color: '#c84b36', roughness: 0.68 });
-  const winGlow = new THREE.MeshStandardMaterial({
-    color: '#fff1a6',
-    emissive: '#ffb74d',
-    emissiveIntensity: 0.9,
-  });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.2, 5.2), cabinWood);
+  const cabinStucco = getStuccoMat('#f4e8cd');
+  const cabinRoof = getRoofTileMat('#c84b36', 2, 2);
+  const winGlow = getWarmWindowGlassMat();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.2, 5.2), cabinStucco);
   body.position.y = 2.1;
   cabin.add(body);
+  const timberTrim = new THREE.Mesh(new THREE.BoxGeometry(7.05, 0.45, 5.45), cabinWood);
+  timberTrim.position.y = 0.25;
+  cabin.add(timberTrim);
   const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.8, 4), cabinRoof);
   roof.rotation.y = Math.PI / 4;
   roof.position.y = 5.4;
@@ -1035,11 +1002,11 @@ export function buildHorizonLandscape(): THREE.Group {
     win.position.set(wx, 2.4, 2.65);
     cabin.add(win);
   }
-  g.add(cabin);
+  addQuad(cabin, -124, -74);
 
   // Distant decorative wooden arched footbridge across north-east cove
   const bridge = new THREE.Group();
-  bridge.position.set(72, 0.4, -76);
+  bridge.position.set(104, 0.4, -108);
   bridge.rotation.y = -0.65;
   const bridgeWood = makeWoodMat('#9a5c2c', 3, false);
   const archPts = [
@@ -1052,7 +1019,11 @@ export function buildHorizonLandscape(): THREE.Group {
   const arch = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts), 16, 0.6, 6, false), bridgeWood);
   arch.scale.set(1, 0.45, 2.6);
   bridge.add(arch);
-  g.add(bridge);
+  addQuad(bridge, 104, -108);
 
+  for (const q of quads) {
+    batchStaticGroup(q);
+    g.add(q);
+  }
   return g;
 }

@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "sync:android": "npm run build && node scripts/sync_android_assets.mjs",
-    "build:apk": "npm run sync:android && android\\gradlew.bat -p android assembleDebug --no-daemon"
+    "build:apk": "npm run sync:android && android\\gradlew.bat -p android assembleDebug --no-daemon",
+    "pack:pc": "npm run build && node scripts/pack_pc_assets.mjs",
+    "build:exe": "npm run pack:pc && dotnet publish desktop/DuckCatcherPC.csproj -c Release -r win-x64 --self-contained true -o desktop/publish"
   },
   "dependencies": {
     "react": "^18.3.1",

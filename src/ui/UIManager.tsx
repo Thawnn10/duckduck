@@ -14,8 +14,11 @@ import {
 import { GameEngine } from '../game/GameEngine';
 import { GameSnapshot } from '../game/GameState';
 import { ProgressionManager } from '../game/ProgressionManager';
+import { STRINGS } from '../i18n/strings';
 import { FloatingPopups } from './components/FloatingPopups';
 import { CollectionModal } from './screens/CollectionModal';
+import { DockReturnModal } from './screens/DockReturnModal';
+import { DuckMarketModal } from './screens/DuckMarketModal';
 import { GameHUD } from './screens/GameHUD';
 import { GarageModal } from './screens/GarageModal';
 import { GuideModal } from './screens/GuideModal';
@@ -24,6 +27,7 @@ import { LoadingScreen } from './screens/LoadingScreen';
 import { MainMenu } from './screens/MainMenu';
 import { MobileGameHUD } from './screens/MobileGameHUD';
 import { MobileMainMenu } from './screens/MobileMainMenu';
+import { NPCDialogueModal } from './screens/NPCDialogueModal';
 import { PauseMenu } from './screens/PauseMenu';
 import { ResultMenu } from './screens/ResultMenu';
 import { SettingsModal } from './screens/SettingsModal';
@@ -49,7 +53,7 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
   const [modal, setModal] = useState<ModalType>('none');
   const [selectedMode, setSelectedMode] = useState<GameMode>(snapshot.mode);
   const [loading, setLoading] = useState(true);
-  const { phase, hud, perf, lastResult, saveData, toasts } = snapshot;
+  const { phase, hud, perf, lastResult, saveData, toasts, interactionModal } = snapshot;
   const lang = saveData.settings.language;
   const vp = useResponsiveUI(saveData.settings.uiLayout);
 
@@ -243,6 +247,75 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
         ))}
 
       <FloatingPopups toasts={toasts} isMobile={vp.isMobile} />
+
+      {hud.transitionBanner && hud.transitionBanner.active && (
+        <div
+          className="anim-pop-in"
+          style={{
+            position: 'absolute',
+            top: vp.isMobile ? 54 : 74,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: vp.isMobile ? '6px 16px' : '8px 24px',
+            borderRadius: 16,
+            background: 'rgba(14, 52, 84, 0.88)',
+            border: '2px solid #fde047',
+            color: '#ffffff',
+            textAlign: 'center',
+            pointerEvents: 'none',
+            zIndex: 48,
+            boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+          }}
+        >
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: vp.isMobile ? 15 : 19, fontWeight: 700, color: '#fef08a' }}>
+            {hud.transitionBanner.title}
+          </div>
+          <div style={{ fontSize: vp.isMobile ? 11 : 12.5, fontWeight: 700, color: '#e0f2fe' }}>
+            {hud.transitionBanner.subtitle}
+          </div>
+        </div>
+      )}
+
+      {phase === 'playing' && interactionModal?.type === 'npc' && (
+        <NPCDialogueModal
+          npcId={interactionModal.npcId}
+          saveData={saveData}
+          currentMapId={hud.mapId}
+          onOpenShop={(tab) => engine?.openShopModal(tab)}
+          onOpenDuckMarket={() => engine?.openDuckMarket()}
+          onClose={() => engine?.closeInteractionModal()}
+        />
+      )}
+
+      {phase === 'playing' && interactionModal?.type === 'duck_market' && (
+        <DuckMarketModal
+          saveData={saveData}
+          currentMapId={hud.mapId}
+          onSellDucks={(sel) => engine?.sellDucks(sel) ?? 0}
+          onClose={() => engine?.closeInteractionModal()}
+        />
+      )}
+
+      {phase === 'playing' && interactionModal?.type === 'shop' && (
+        <GarageModal
+          saveData={saveData}
+          initialTab={interactionModal.tab}
+          shopTitle={interactionModal.tab === 'boats' ? STRINGS[lang].shopBoatName : STRINGS[lang].shopNetName}
+          onBuyOrEquipBoat={handleBuyOrEquipBoat}
+          onUpgradeBoat={handleUpgradeBoat}
+          onBuyOrEquipNet={handleBuyOrEquipNet}
+          onBuyOrToggleCosmetic={handleBuyOrToggleCosmetic}
+          onClose={() => engine?.closeInteractionModal()}
+        />
+      )}
+
+      {phase === 'playing' && interactionModal?.type === 'dock_confirm' && (
+        <DockReturnModal
+          saveData={saveData}
+          onConfirmReturnToMenu={() => engine?.confirmDockReturnToMenu()}
+          onKeepExploring={() => engine?.closeInteractionModal()}
+        />
+      )}
 
       {phase === 'paused' && modal === 'none' && (
         <PauseMenu

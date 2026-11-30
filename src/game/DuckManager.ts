@@ -48,8 +48,9 @@ export class DuckManager {
   private targetRing: THREE.Mesh;
   private alertTexture: THREE.CanvasTexture;
   private enabledCosmetics: CosmeticId[] = [];
-  private readonly desiredLakeDucks = 30;
+  private readonly desiredLakeDucks = 36;
   private lodDistSq = 56 * 56;
+  private cullDistSq = 115 * 115;
   private nightGlowMode = false;
 
   // Scratch objects to ensure zero per-frame allocations
@@ -106,8 +107,9 @@ export class DuckManager {
     this.enabledCosmetics = cosmetics;
   }
 
-  public setLodDistance(dist: number): void {
-    this.lodDistSq = dist * dist;
+  public setLodDistance(animDist: number, cullDist = 115): void {
+    this.lodDistSq = animDist * animDist;
+    this.cullDistSq = cullDist * cullDist;
   }
 
   public setNightGlowMode(active: boolean): void {
@@ -175,16 +177,32 @@ export class DuckManager {
   }
 
   private findSafeSpawnPos(env: LakeEnvironment, minR: number, maxR: number): THREE.Vector3 {
-    for (let attempt = 0; attempt < 34; attempt++) {
-      const r = minR + Math.random() * (maxR - minR);
-      const ang = Math.random() * Math.PI * 2;
-      const x = Math.cos(ang) * r;
-      const z = Math.sin(ang) * r;
-      if (!env.isPointBlocked(x, z, 2.7) && Math.hypot(x, z - 18.2) > 7.5) {
+    const hotspots = env.getActiveMapScene()?.duckHotspots ?? [];
+    for (let attempt = 0; attempt < 36; attempt++) {
+      let x: number;
+      let z: number;
+      if (hotspots.length > 0 && attempt < 18 && Math.random() < 0.56) {
+        const hs = hotspots[Math.floor(Math.random() * hotspots.length)];
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 2.5 + Math.random() * hs.radius;
+        x = hs.x + Math.cos(ang) * dist;
+        z = hs.z + Math.sin(ang) * dist;
+      } else {
+        const r = minR + Math.random() * (maxR - minR);
+        const ang = Math.random() * Math.PI * 2;
+        x = Math.cos(ang) * r;
+        z = Math.sin(ang) * r;
+      }
+      if (
+        !env.isPointBlocked(x, z, 2.7) &&
+        Math.hypot(x, z - 18.2) > 7.5 &&
+        Math.hypot(x, z + 100) > 8.5 &&
+        Math.hypot(x, z - 94) > 8.5
+      ) {
         return new THREE.Vector3(x, 0, z);
       }
     }
-    return new THREE.Vector3((Math.random() - 0.5) * 28, 0, -14 - Math.random() * 18);
+    return new THREE.Vector3((Math.random() - 0.5) * 32, 0, -18 - Math.random() * 24);
   }
 
   private spawnDuck(species: DuckSpeciesId, pos: THREE.Vector3, speedMult = 1.0): DuckInstance {
@@ -241,7 +259,11 @@ export class DuckManager {
   }
 
   public clearAll(): void {
-    for (const d of this.ducks) d.parts.root.removeFromParent();
+    for (const d of this.ducks) {
+      d.parts.root.removeFromParent();
+      d.parts.glowMat.dispose();
+      (d.alertSprite.material as THREE.SpriteMaterial).dispose();
+    }
     this.ducks = [];
     this.targetRing.visible = false;
   }
@@ -254,6 +276,63 @@ export class DuckManager {
 
   public getOnboardCount(): number {
     return this.getOnboardDucks().length;
+  }
+
+  public getCarriedSpeciesList(): DuckSpeciesId[] {
+    return this.getOnboardDucks().map((d) => d.species);
+  }
+
+  public restoreCarriedDucks(speciesList: DuckSpeciesId[], boat: BoatPhysicsController): number {
+    let restored = 0;
+    for (const species of speciesList) {
+      const duck = this.spawnDuck(species, new THREE.Vector3(0, 0.5, 0), 1.0);
+      const slot = boat.allocateSlot(duck.id);
+      if (!slot) {
+        this.worldGroup.remove(duck.parts.root);
+        duck.parts.glowMat.dispose();
+        (duck.alertSprite.material as THREE.SpriteMaterial).dispose();
+        this.ducks = this.ducks.filter((d) => d.id !== duck.id);
+        break;
+      }
+      this.worldGroup.remove(duck.parts.root);
+      boat.visualPivot.add(duck.parts.root);
+      duck.slot = slot;
+      duck.state = 'onboard';
+      duck.parts.root.position.copy(slot.localPos);
+      duck.parts.root.rotation.set(0, 0, 0);
+      duck.parts.root.scale.setScalar(0.84);
+      restored++;
+    }
+    return restored;
+  }
+
+  public removeSoldDucks(
+    speciesList: DuckSpeciesId[],
+    boat: BoatPhysicsController,
+    particles: ParticleSystem,
+  ): DuckSpeciesId[] {
+    const sold: DuckSpeciesId[] = [];
+    for (const targetSpecies of speciesList) {
+      const idx = this.ducks.findIndex(
+        (d) =>
+          (d.state === 'onboard' || d.state === 'slipping' || d.state === 'catching') &&
+          d.species === targetSpecies,
+      );
+      if (idx === -1) continue;
+      const duck = this.ducks[idx];
+      const worldPos = duck.parts.root.getWorldPosition(this.tmpTargetWorld);
+      particles.spawnSparkleBurst(worldPos, 10);
+      if (duck.slot) {
+        boat.releaseSlot(duck.id);
+      }
+      boat.visualPivot.remove(duck.parts.root);
+      this.worldGroup.remove(duck.parts.root);
+      duck.parts.glowMat.dispose();
+      (duck.alertSprite.material as THREE.SpriteMaterial).dispose();
+      this.ducks.splice(idx, 1);
+      sold.push(duck.species);
+    }
+    return sold;
   }
 
   public getMinimapBlips(): MinimapDuckBlip[] {
@@ -394,6 +473,7 @@ export class DuckManager {
         const dxBoat = d.pos.x - boat.position.x;
         const dzBoat = d.pos.z - boat.position.z;
         const distBoatSq = dxBoat * dxBoat + dzBoat * dzBoat;
+        p.root.visible = distBoatSq < this.cullDistSq;
 
         if (isPlaying && distBoatSq < 46 && distBoatSq > 0.04) {
           const awayYaw = Math.atan2(-dxBoat, -dzBoat);

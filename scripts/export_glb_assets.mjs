@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Polyfill FileReader for Node.js so GLTFExporter can serialize binary .glb files
 if (typeof globalThis.FileReader === 'undefined') {
@@ -196,7 +197,30 @@ function writeNetConceptSVG(spec, outPath) {
 
 const exporter = new GLTFExporter();
 
+function optimizeGroupForGLB(root) {
+  root.updateMatrixWorld(true);
+  const buckets = new Map();
+  for (const child of [...root.children]) {
+    if (!(child instanceof THREE.Mesh)) continue;
+    const key = child.material.uuid;
+    const g = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+    g.applyMatrix4(child.matrix);
+    if (!buckets.has(key)) buckets.set(key, { mat: child.material, geos: [] });
+    buckets.get(key).geos.push(g);
+    child.removeFromParent();
+    child.geometry.dispose();
+  }
+  for (const b of buckets.values()) {
+    const merged = b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos, false);
+    const welded = mergeVertices(merged, 1e-4);
+    const mesh = new THREE.Mesh(welded, b.mat);
+    root.add(mesh);
+  }
+  return root;
+}
+
 function exportGLB(object3d, outPath) {
+  optimizeGroupForGLB(object3d);
   return new Promise((resolve, reject) => {
     exporter.parse(
       object3d,

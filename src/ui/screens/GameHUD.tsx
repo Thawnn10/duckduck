@@ -1,5 +1,5 @@
 import React from 'react';
-import { HUDState, Language, PerfMetrics } from '../../types/game';
+import { HUDState, Language, PerfMetrics, WORLD_QUESTS } from '../../types/game';
 import { MODE_LABELS, STRINGS, WEATHER_LABELS } from '../../i18n/strings';
 import {
   AnchorIconSVG,
@@ -126,6 +126,31 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               }`}
           </div>
 
+          {hud.activeWorldQuest && (
+            <div
+              data-quest-pill="true"
+              style={{
+                padding: '3px 11px',
+                borderRadius: 999,
+                background: hud.activeWorldQuest.completed
+                  ? 'rgba(20, 83, 45, 0.78)'
+                  : 'rgba(12, 74, 110, 0.72)',
+                border: `1.5px solid ${hud.activeWorldQuest.completed ? '#4ade80' : '#7dd3fc'}`,
+                color: hud.activeWorldQuest.completed ? '#bbf7d0' : '#e0f2fe',
+                fontSize: 11,
+                fontWeight: 800,
+                maxWidth: 340,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {hud.activeWorldQuest.completed
+                ? `✅ ${s.questGateOpenBadge}`
+                : `🧭 ${WORLD_QUESTS[hud.mapId].title[language]} (${hud.activeWorldQuest.primary}/${WORLD_QUESTS[hud.mapId].targetPrimary})`}
+            </div>
+          )}
+
           {(isDanger || hud.slippingWarning) && (
             <div
               className="anim-danger"
@@ -186,31 +211,60 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             maxWidth: 360,
           }}
         >
-          {hud.canDock && (
+          {hud.nearbyInteractable && (
             <div className="anim-pop-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
               {!vp.isCompact && (
                 <div
                   style={{
                     padding: '4px 12px',
                     borderRadius: 999,
-                    background: 'rgba(13, 62, 43, 0.86)',
-                    border: '2px solid #86efac',
+                    background:
+                      hud.nearbyInteractable.kind === 'gate' && hud.nearbyInteractable.locked
+                        ? 'rgba(127, 29, 29, 0.88)'
+                        : 'rgba(13, 62, 43, 0.86)',
+                    border: `2px solid ${
+                      hud.nearbyInteractable.kind === 'gate' && hud.nearbyInteractable.locked ? '#fca5a5' : '#86efac'
+                    }`,
                     color: '#ecfdf5',
                     fontSize: 11.5,
                     fontWeight: 800,
                     textAlign: 'center',
+                    maxWidth: 340,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
                   }}
                 >
-                  {hud.mission.activeDeliveryZone ? s.deliveryPrompt : s.dockPrompt}
+                  {hud.nearbyInteractable.kind === 'npc'
+                    ? `${hud.nearbyInteractable.label[language]} • ${s.pressEToTalk}`
+                    : hud.nearbyInteractable.kind === 'gate'
+                    ? hud.nearbyInteractable.sublabel?.[language] ?? hud.nearbyInteractable.label[language]
+                    : hud.nearbyInteractable.kind === 'delivery'
+                    ? s.deliveryPrompt
+                    : s.dockPrompt}
                 </div>
               )}
               <GlossyButton
-                color="green"
-                label={hud.mission.activeDeliveryZone ? `${s.dockBtn}` : s.dockBtn}
-                icon={<AnchorIconSVG size={19} />}
-                width={vp.isCompact ? 172 : 210}
-                height={vp.isCompact ? 44 : 50}
-                fontSize={vp.isCompact ? 14.5 : 16.5}
+                color={
+                  hud.nearbyInteractable.kind === 'npc'
+                    ? 'yellow'
+                    : hud.nearbyInteractable.kind === 'gate'
+                    ? hud.nearbyInteractable.locked
+                      ? 'purple'
+                      : 'blue'
+                    : 'green'
+                }
+                label={
+                  hud.nearbyInteractable.kind === 'npc'
+                    ? s.talkPromptBtn
+                    : hud.nearbyInteractable.kind === 'gate'
+                    ? hud.nearbyInteractable.label[language]
+                    : s.dockBtn
+                }
+                icon={hud.nearbyInteractable.kind === 'dock' || hud.nearbyInteractable.kind === 'delivery' ? <AnchorIconSVG size={19} /> : undefined}
+                width={vp.isCompact ? 184 : 228}
+                height={vp.isCompact ? 42 : 48}
+                fontSize={vp.isCompact ? 13.5 : 15.5}
                 onClick={onDock}
                 className="anim-pulse-soft"
               />

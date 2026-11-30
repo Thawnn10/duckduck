@@ -1,10 +1,54 @@
 export type GamePhase = 'menu' | 'playing' | 'paused' | 'result';
-export type GraphicsQuality = 'ultra' | 'high' | 'medium' | 'low';
+export type GraphicsQuality = 'cinematic_ultra' | 'ultra_perf' | 'high' | 'medium' | 'mobile_perf';
 export type QualityPreset = 'auto' | GraphicsQuality;
 export type TargetFPS = 30 | 60 | 90 | 120 | 0; // 0 = Unlimited
 export type CameraViewMode = 'standard' | 'tactical' | 'cinematic';
 export type Language = 'vi' | 'en';
 export type StabilityLevel = 'safe' | 'warn' | 'danger';
+export type NPCId = 'boat_builder' | 'net_maker' | 'duck_trader';
+
+export interface NearbyInteractable {
+  kind: 'npc' | 'dock' | 'gate' | 'delivery';
+  id: string;
+  label: { vi: string; en: string };
+  sublabel?: { vi: string; en: string };
+  locked?: boolean;
+}
+
+export type WorldQuestKind =
+  | 'sell_ducks'
+  | 'visit_checkpoints'
+  | 'catch_ducks'
+  | 'explore_and_rare'
+  | 'wind_route'
+  | 'storm_master';
+
+export interface WorldQuestDef {
+  id: MapId;
+  title: { vi: string; en: string };
+  desc: { vi: string; en: string };
+  kind: WorldQuestKind;
+  targetPrimary: number;
+  targetSecondary?: number;
+  rewardCoins: number;
+  unlocksMap: MapId | null;
+}
+
+export interface WorldQuestState {
+  mapId: MapId;
+  primary: number;
+  secondary: number;
+  completed: boolean;
+  rewardClaimed: boolean;
+}
+
+export interface DuckSaleRecord {
+  id: string;
+  totalDucks: number;
+  coinsEarned: number;
+  date: string;
+  mapId: MapId;
+}
 
 export type MapId =
   | 'green_valley'
@@ -763,6 +807,120 @@ export interface LeaderboardEntry {
   date: string;
 }
 
+export const MAP_SEQUENCE: MapId[] = [
+  'green_valley',
+  'lotus_paradise',
+  'misty_forest',
+  'tropical_island',
+  'autumn_lake',
+  'frozen_lake',
+  'night_glow',
+  'stormy_ocean',
+];
+
+export const WORLD_QUESTS: Record<MapId, WorldQuestDef> = {
+  green_valley: {
+    id: 'green_valley',
+    title: { vi: 'Giúp Vựa Vịt Bờ Lau', en: 'Help Reed Shore Duck Market' },
+    desc: {
+      vi: 'Bắt vịt và mang tới Vựa Vịt Bờ Lau (bờ Tây) bán đủ 5 con vịt để mở đường thủy sang Hồ Thiên Đường Sen.',
+      en: 'Catch ducks and sell 5 ducks at Reed Shore Market (West Cove) to open the gate to Lotus Paradise.',
+    },
+    kind: 'sell_ducks',
+    targetPrimary: 5,
+    rewardCoins: 90,
+    unlocksMap: 'lotus_paradise',
+  },
+  lotus_paradise: {
+    id: 'lotus_paradise',
+    title: { vi: 'Khám Phá Luồng Sen', en: 'Explore Lotus Channels' },
+    desc: {
+      vi: 'Chèo thuyền xuyên qua các đầm sen và chạm 4 mốc hoa sen sáng trên hồ.',
+      en: 'Sail through the narrow lily-pad channels and visit 4 glowing lotus checkpoints.',
+    },
+    kind: 'visit_checkpoints',
+    targetPrimary: 4,
+    rewardCoins: 120,
+    unlocksMap: 'misty_forest',
+  },
+  misty_forest: {
+    id: 'misty_forest',
+    title: { vi: 'Săn Vịt Trong Sương Mù', en: 'Flock Hunt in the Mist' },
+    desc: {
+      vi: 'Dò tìm trên radar và bắt đủ 6 chú vịt giữa làn sương mù cổ thụ.',
+      en: 'Track your radar and scoop up 6 ducks inside the misty pine forest lake.',
+    },
+    kind: 'catch_ducks',
+    targetPrimary: 6,
+    rewardCoins: 150,
+    unlocksMap: 'tropical_island',
+  },
+  tropical_island: {
+    id: 'tropical_island',
+    title: { vi: 'Thám Hiểm Đảo & Vịt Quý', en: 'Tropical Islets & Rare Hunt' },
+    desc: {
+      vi: 'Thăm 3 cồn cát nhiệt đới (mốc sáng) và bắt 2 vịt đặc biệt/hiếm.',
+      en: 'Explore 3 tropical sandbars and catch 2 special or rare ducks.',
+    },
+    kind: 'explore_and_rare',
+    targetPrimary: 3,
+    targetSecondary: 2,
+    rewardCoins: 185,
+    unlocksMap: 'autumn_lake',
+  },
+  autumn_lake: {
+    id: 'autumn_lake',
+    title: { vi: 'Vượt Luồng Gió Thu', en: 'Navigate Autumn Crosswinds' },
+    desc: {
+      vi: 'Chở tối thiểu 3 vịt trên thuyền khi đi qua 4 phao gió mùa thu.',
+      en: 'Pass through all 4 autumn wind buoys while carrying at least 3 ducks onboard.',
+    },
+    kind: 'wind_route',
+    targetPrimary: 4,
+    targetSecondary: 3,
+    rewardCoins: 220,
+    unlocksMap: 'frozen_lake',
+  },
+  frozen_lake: {
+    id: 'frozen_lake',
+    title: { vi: 'Hành Trình Băng Giá', en: 'Ice Channel Passage' },
+    desc: {
+      vi: 'Điều khiển thuyền luồn lách an toàn qua 4 cửa băng trôi sáng trên mặt hồ.',
+      en: 'Navigate smoothly around floating ice floes through 4 icy channel markers.',
+    },
+    kind: 'visit_checkpoints',
+    targetPrimary: 4,
+    rewardCoins: 260,
+    unlocksMap: 'night_glow',
+  },
+  night_glow: {
+    id: 'night_glow',
+    title: { vi: 'Ánh Đèn Đom Đóm Đêm', en: 'Lantern & Glow Hunt' },
+    desc: {
+      vi: 'Ghé 3 vùng hoa đăng tỏa sáng và bắt 2 vịt đặc biệt/hiếm dưới ánh trăng.',
+      en: 'Visit 3 glowing lantern coves and catch 2 special or rare ducks under the moonlight.',
+    },
+    kind: 'explore_and_rare',
+    targetPrimary: 3,
+    targetSecondary: 2,
+    rewardCoins: 310,
+    unlocksMap: 'stormy_ocean',
+  },
+  stormy_ocean: {
+    id: 'stormy_ocean',
+    title: { vi: 'Chinh Phục Biển Giông Bão', en: 'Master of Stormy Ocean' },
+    desc: {
+      vi: 'Hoàn thành thử thách tối thượng: thăm 2 ngọn hải đăng bão và bắt 8 chú vịt giữa sóng lớn!',
+      en: 'Ultimate challenge: visit 2 storm lighthouses and catch 8 ducks across rolling squalls!',
+    },
+    kind: 'storm_master',
+    targetPrimary: 8,
+    targetSecondary: 2,
+    rewardCoins: 450,
+    unlocksMap: null,
+  },
+};
+
 export interface SaveData {
   coins: number;
   highScore: number;
@@ -786,23 +944,32 @@ export interface SaveData {
   mapBestScores: Partial<Record<MapId, number>>;
   completedDailyDate: string;
   leaderboard: LeaderboardEntry[];
+  carriedDucks: DuckSpeciesId[];
+  completedQuests: MapId[];
+  questProgress: Partial<Record<MapId, { primary: number; secondary: number }>>;
+  unlockedGates: MapId[];
+  totalDucksSold: number;
+  saleHistory: DuckSaleRecord[];
   settings: GameSettings;
 }
 
 export interface PerfMetrics {
   fps: number;
+  avgFps: number;
   fps1Low: number;
   frameMs: number;
   physicsMs: number;
   renderMs: number;
   drawCalls: number;
   triangles: number;
+  geometries: number;
   activeObjects: number;
   particleCount: number;
   textures: number;
   memoryMb: number;
   effectiveQuality: GraphicsQuality;
   resolutionScale: number;
+  rendererBackend: 'WebGL2' | 'WebGL1';
 }
 
 export interface MinimapDuckBlip {
@@ -849,6 +1016,12 @@ export interface HUDState {
   mission: MissionProgress;
   slippingWarning: boolean;
   cameraView: CameraViewMode;
+  nearbyInteractable: NearbyInteractable | null;
+  activeWorldQuest: WorldQuestState | null;
+  minimapShops: { x: number; z: number; id: NPCId }[];
+  minimapCheckpoints: { x: number; z: number; visited: boolean }[];
+  minimapGates: { x: number; z: number; unlocked: boolean; isReturn: boolean }[];
+  transitionBanner: { active: boolean; title: string; subtitle: string } | null;
 }
 
 export interface RunResult {

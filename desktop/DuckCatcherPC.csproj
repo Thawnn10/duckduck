@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DuckCatcher-Thawnnn-v1.0-PC</AssemblyName>
+    <RootNamespace>DuckCatcher</RootNamespace>
+    <Product>DUCK CATCHER - Cuoc Dua Bat Vit</Product>
+    <Company>Thawnnn</Company>
+    <Authors>Thawnnn</Authors>
+    <Copyright>Copyright (c) Thawnnn</Copyright>
+    <Description>DUCK CATCHER 3D - Cuoc Dua Bat Vit by Thawnnn</Description>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="www.zip" LogicalName="DuckCatcher.www.zip" />
+    <EmbeddedResource Include="app.ico" LogicalName="DuckCatcher.app.ico" />
+  </ItemGroup>
+
+</Project>

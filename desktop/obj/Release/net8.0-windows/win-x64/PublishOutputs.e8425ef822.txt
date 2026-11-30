@@ -1,0 +1,5 @@
+D:\code\duckduck\desktop\publish\DuckCatcher-Thawnnn-v1.0-PC.pdb
+D:\code\duckduck\desktop\publish\Microsoft.Web.WebView2.Core.xml
+D:\code\duckduck\desktop\publish\Microsoft.Web.WebView2.WinForms.xml
+D:\code\duckduck\desktop\publish\Microsoft.Web.WebView2.Wpf.xml
+D:\code\duckduck\desktop\publish\DuckCatcher-Thawnnn-v1.0-PC.exe

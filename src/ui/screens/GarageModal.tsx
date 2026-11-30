@@ -17,6 +17,8 @@ import { useResponsiveUI } from '../ResponsiveUIManager';
 
 interface GarageModalProps {
   saveData: SaveData;
+  initialTab?: GarageTab;
+  shopTitle?: string;
   onBuyOrEquipBoat: (id: BoatId) => void;
   onUpgradeBoat: (id: BoatId) => void;
   onBuyOrEquipNet: (id: NetId) => void;
@@ -53,15 +55,18 @@ const StatBar: React.FC<{ label: string; valueText: string; pct: number; color: 
 
 export const GarageModal: React.FC<GarageModalProps> = ({
   saveData,
+  initialTab = 'boats',
+  shopTitle,
   onBuyOrEquipBoat,
   onUpgradeBoat,
   onBuyOrEquipNet,
   onBuyOrToggleCosmetic,
   onClose,
 }) => {
-  const [tab, setTab] = useState<GarageTab>('boats');
+  const [tab, setTab] = useState<GarageTab>(initialTab);
   const [previewBoat, setPreviewBoat] = useState<BoatId>(saveData.equippedBoat);
   const [previewNet, setPreviewNet] = useState<NetId>(saveData.equippedNet);
+  const [pendingBuy, setPendingBuy] = useState<{ label: string; cost: number; run: () => void } | null>(null);
   const studioHostRef = useRef<HTMLDivElement>(null);
   const garageRef = useRef<GarageManager | null>(null);
 
@@ -133,7 +138,7 @@ export const GarageModal: React.FC<GarageModalProps> = ({
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <div className="lake-panel-header" style={{ padding: '7px 18px', fontSize: 18 }}>
-            {s.garageBtn}
+            {shopTitle ?? s.garageBtn}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
@@ -304,7 +309,17 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                       height={42}
                       fontSize={14}
                       disabled={boatEquipped || (!boatOwned && saveData.coins < activeBoatInfo.cost)}
-                      onClick={() => onBuyOrEquipBoat(previewBoat)}
+                      onClick={() => {
+                        if (boatOwned) {
+                          onBuyOrEquipBoat(previewBoat);
+                        } else {
+                          setPendingBuy({
+                            label: activeBoatInfo.name[lang],
+                            cost: activeBoatInfo.cost,
+                            run: () => onBuyOrEquipBoat(previewBoat),
+                          });
+                        }
+                      }}
                     />
                     {boatOwned && (
                       <GlossyButton
@@ -314,7 +329,13 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                         height={42}
                         fontSize={13}
                         disabled={boatLv >= 3 || saveData.coins < boatUpgCost}
-                        onClick={() => onUpgradeBoat(previewBoat)}
+                        onClick={() =>
+                          setPendingBuy({
+                            label: `${activeBoatInfo.name[lang]} Lv.${boatLv + 1}`,
+                            cost: boatUpgCost,
+                            run: () => onUpgradeBoat(previewBoat),
+                          })
+                        }
                       />
                     )}
                   </div>
@@ -363,9 +384,60 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                     height={42}
                     fontSize={14}
                     disabled={netEquipped || (!netOwned && saveData.coins < activeNetInfo.cost)}
-                    onClick={() => onBuyOrEquipNet(previewNet)}
+                    onClick={() => {
+                      if (netOwned) {
+                        onBuyOrEquipNet(previewNet);
+                      } else {
+                        setPendingBuy({
+                          label: activeNetInfo.name[lang],
+                          cost: activeNetInfo.cost,
+                          run: () => onBuyOrEquipNet(previewNet),
+                        });
+                      }
+                    }}
                   />
                 </>
+              )}
+              {pendingBuy && (
+                <div
+                  style={{
+                    marginTop: 6,
+                    padding: '7px 10px',
+                    borderRadius: 10,
+                    background: '#fef3c7',
+                    border: '2px solid #f59e0b',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 6,
+                  }}
+                >
+                  <span style={{ fontSize: 11.5, fontWeight: 800, color: '#78350f' }}>
+                    {s.confirmBuyPrompt} ({pendingBuy.label}: {pendingBuy.cost} {s.coinsLabel})
+                  </span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <GlossyButton
+                      color="green"
+                      label={s.confirmTradeBtn}
+                      width={96}
+                      height={30}
+                      fontSize={11.5}
+                      onClick={() => {
+                        pendingBuy.run();
+                        setPendingBuy(null);
+                      }}
+                    />
+                    <GlossyButton
+                      color="purple"
+                      label={s.cancelTradeBtn}
+                      width={76}
+                      height={30}
+                      fontSize={11.5}
+                      onClick={() => setPendingBuy(null)}
+                    />
+                  </div>
+                </div>
               )}
             </div>
 

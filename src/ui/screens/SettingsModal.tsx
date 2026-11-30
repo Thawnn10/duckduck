@@ -25,10 +25,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const s = STRINGS[settings.language];
   const presets: { id: QualityPreset; label: string }[] = [
     { id: 'auto', label: 'Auto' },
-    { id: 'ultra', label: 'Ultra' },
+    { id: 'cinematic_ultra', label: 'Cinematic Ultra' },
+    { id: 'ultra_perf', label: 'Ultra 120+' },
     { id: 'high', label: 'High' },
-    { id: 'medium', label: 'Med' },
-    { id: 'low', label: 'Low' },
+    { id: 'medium', label: 'Medium' },
+    { id: 'mobile_perf', label: 'Mobile Perf' },
   ];
   const fpsTargets: { val: TargetFPS; label: string }[] = [
     { val: 30, label: '30' },

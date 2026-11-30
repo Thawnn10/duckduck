@@ -6,6 +6,7 @@ import {
   GameSettings,
   HUDState,
   MapId,
+  NPCId,
   PerfMetrics,
   RunResult,
   SaveData,
@@ -19,6 +20,13 @@ import { STRINGS } from '../i18n/strings';
 import { ProgressionManager } from './ProgressionManager';
 import { SaveManager } from './SaveManager';
 
+export type InteractionModal =
+  | { type: 'npc'; npcId: NPCId }
+  | { type: 'duck_market' }
+  | { type: 'shop'; tab: 'boats' | 'nets' }
+  | { type: 'dock_confirm' }
+  | null;
+
 export interface GameSnapshot {
   phase: GamePhase;
   mode: GameMode;
@@ -27,23 +35,27 @@ export interface GameSnapshot {
   lastResult: RunResult | null;
   saveData: SaveData;
   toasts: ToastEvent[];
+  interactionModal: InteractionModal;
 }
 
 export function createInitialPerf(): PerfMetrics {
   return {
     fps: 60,
+    avgFps: 60,
     fps1Low: 60,
     frameMs: 16.6,
     physicsMs: 0.5,
     renderMs: 2.0,
     drawCalls: 0,
     triangles: 0,
+    geometries: 0,
     activeObjects: 0,
     particleCount: 0,
     textures: 0,
     memoryMb: 0,
     effectiveQuality: 'high',
     resolutionScale: 1,
+    rendererBackend: 'WebGL2',
   };
 }
 
@@ -90,6 +102,12 @@ export function createInitialHUD(
     },
     slippingWarning: false,
     cameraView: 'standard',
+    nearbyInteractable: null,
+    activeWorldQuest: null,
+    minimapShops: [],
+    minimapCheckpoints: [],
+    minimapGates: [],
+    transitionBanner: null,
   };
 }
 
@@ -109,6 +127,7 @@ export class GameStateStore {
   private perf: PerfMetrics = createInitialPerf();
   private lastResult: RunResult | null = null;
   private toasts: ToastEvent[] = [];
+  private interactionModal: InteractionModal = null;
   private nextToastId = 1;
   private listeners = new Set<Listener>();
 
@@ -127,7 +146,17 @@ export class GameStateStore {
       lastResult: this.lastResult,
       saveData: this.saveData,
       toasts: this.toasts,
+      interactionModal: this.interactionModal,
     };
+  }
+
+  getInteractionModal(): InteractionModal {
+    return this.interactionModal;
+  }
+
+  setInteractionModal(modal: InteractionModal): void {
+    this.interactionModal = modal;
+    this.emit();
   }
 
   getPhase(): GamePhase {

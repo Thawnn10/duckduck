@@ -5,12 +5,16 @@ import {
   CameraViewMode,
   CosmeticId,
   DUCK_CATALOG,
+  DUCK_SPECIES_ORDER,
   DuckSpeciesId,
   GameMode,
   GameSettings,
   MAP_CATALOG,
   MapId,
+  NearbyInteractable,
   NetId,
+  NPCId,
+  QualityPreset,
   RunResult,
   SeasonType,
   TimeOfDay,
@@ -27,10 +31,12 @@ import { GameScene } from './GameScene';
 import { createInitialHUD, GameStateStore } from './GameState';
 import { GraphicsQualityManager, QualityProfile } from './GraphicsQualityManager';
 import { DOCK_ZONE_CENTER, LakeEnvironment } from './LakeEnvironment';
+import { LivingWorldManager } from './LivingWorldManager';
 import { MissionManager } from './MissionManager';
 import { MobileInputManager } from './MobileInputManager';
 import { NetManager } from './NetManager';
 import { NetPhysicsController } from './NetPhysicsController';
+import { NPCManager } from './NPCManager';
 import { ParticleSystem } from './ParticleSystem';
 import { PerformanceManager } from './PerformanceManager';
 import { ProgressionManager } from './ProgressionManager';
@@ -38,7 +44,8 @@ import { SeasonManager } from './SeasonManager';
 import { StabilitySystem } from './StabilitySystem';
 import { TimeOfDayManager } from './TimeOfDayManager';
 import { WeatherManager } from './WeatherManager';
-import { createLakeEnvironmentMap } from './materials/ProceduralTextures';
+import { WorldQuestManager } from './WorldQuestManager';
+import { buildSculptedDuck } from './models/DuckModel';
 
 export class GameEngine {
   private readonly container: HTMLElement;
@@ -63,6 +70,9 @@ export class GameEngine {
   private readonly catchSys = new CatchSystem();
   private readonly stabilitySys = new StabilitySystem();
   private readonly cameraCtrl = new CameraController();
+  private readonly npcMgr = new NPCManager();
+  private readonly worldQuestMgr = new WorldQuestManager();
+  private readonly livingWorld = new LivingWorldManager();
 
   private rafId = 0;
   private lastTimestamp = 0;
@@ -75,6 +85,11 @@ export class GameEngine {
   private countDown = false;
   private droppedCount = 0;
   private wasInDockZone = false;
+  private interactionPaused = false;
+  private gateCooldown = 0;
+  private gateLockedToastCooldown = 0;
+  private transitionBanner: { active: boolean; title: string; subtitle: string } | null = null;
+  private transitionTimer = 0;
   private disposed = false;
 
   private readonly wakeL = new THREE.Vector3();
@@ -101,7 +116,6 @@ export class GameEngine {
     );
 
     this.sceneCtrl = new GameScene(container);
-    this.sceneCtrl.scene.environment = createLakeEnvironmentMap(this.sceneCtrl.renderer);
 
     this.lakeEnv = new LakeEnvironment(save.selectedMap);
     this.sceneCtrl.scene.add(this.lakeEnv.group);
@@ -120,6 +134,8 @@ export class GameEngine {
 
     this.sceneCtrl.scene.add(this.ducks.worldGroup);
     this.sceneCtrl.scene.add(this.particles.group);
+    this.sceneCtrl.scene.add(this.npcMgr.group);
+    this.sceneCtrl.scene.add(this.livingWorld.group);
 
     this.applyQualityProfile(this.qualityMgr.getProfile());
     this.audio.setVolumes(
@@ -132,11 +148,33 @@ export class GameEngine {
     this.seasonMgr.setSeason(save.selectedSeason);
 
     const mapInfo = this.getActiveMapInfo();
+    this.bindLoadedMapSystems(mapInfo.id);
     this.ducks.setEnabledCosmetics(save.enabledCosmetics);
     this.ducks.spawnInitialFlock(this.lakeEnv, mapInfo.rareCount, mapInfo.duckSpeedMult, mapInfo.id);
 
     this.wireNetCallbacks();
     this.bindEvents();
+
+    (window as unknown as { __DUCK_DEBUG__?: unknown }).__DUCK_DEBUG__ = {
+      getPerf: () => this.store.getSnapshot().perf,
+      setQualityPreset: (p: QualityPreset) =>
+        this.applySettings({ qualityPreset: p, dynamicResolution: false }),
+      loadMap: (id: MapId) => {
+        const s = this.store.getSaveData();
+        this.selectEnvironment(id, s.selectedWeather, s.selectedTime, s.selectedSeason);
+      },
+      setWeather: (w: WeatherType) => this.weatherMgr.setWeather(w, true),
+      setTime: (t: TimeOfDay) => this.timeMgr.setTime(t, true),
+      checkDuckVariants: () =>
+        DUCK_SPECIES_ORDER.map((sp) => {
+          const d = buildSculptedDuck(sp);
+          let meshes = 0;
+          d.root.traverse((o) => {
+            if ((o as THREE.Mesh).isMesh) meshes++;
+          });
+          return { species: sp, meshes };
+        }),
+    };
 
     this.lastTimestamp = performance.now();
     this.rafId = requestAnimationFrame(this.loop);
@@ -156,12 +194,12 @@ export class GameEngine {
     this.weatherMgr.setRainCap(profile.rainCount);
     this.seasonMgr.setCap(profile.seasonParticles);
     this.timeMgr.setFireflyCap(profile.fireflyCount);
-    this.ducks.setLodDistance(profile.duckLodDist);
+    this.ducks.setLodDistance(profile.duckLodDist, profile.duckCullDist);
   }
 
   private wireNetCallbacks(): void {
     this.net.onScoopPeak = () => {
-      if (this.store.getPhase() !== 'playing') return false;
+      if (this.store.getPhase() !== 'playing' || this.interactionPaused) return false;
       const settings = this.store.getSettings();
       return this.catchSys.handleScoopPeak(
         this.elapsed,
@@ -176,6 +214,11 @@ export class GameEngine {
         this.metrics,
         settings.language,
         settings.hapticsEnabled,
+        (species) => {
+          this.syncCarriedDucksToSave();
+          const qRes = this.worldQuestMgr.onDuckCaught(species);
+          this.syncQuestProgress(qRes.progressChanged, qRes.questJustCompleted);
+        },
       );
     };
     this.net.onMissSplash = (worldPos) => {
@@ -194,18 +237,22 @@ export class GameEngine {
   private onKeyDown = (e: KeyboardEvent): void => {
     const phase = this.store.getPhase();
     if (e.code === 'Escape') {
+      if (this.store.getInteractionModal()) {
+        this.closeInteractionModal();
+        return;
+      }
       if (phase === 'playing') this.pauseGame();
       else if (phase === 'paused') this.resumeGame();
       return;
     }
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || this.interactionPaused) return;
 
     this.inputMgr.handleKeyDown(e.code);
     if (e.code === 'Space') {
       e.preventDefault();
       this.triggerCatch();
     } else if (e.code === 'KeyE') {
-      this.tryDockOrDeliver();
+      this.tryInteractOrDock();
     } else if (e.code === 'KeyC') {
       this.cycleCameraView();
     }
@@ -267,8 +314,72 @@ export class GameEngine {
 
     if (mapChanged) {
       this.lakeEnv.loadMap(mapId);
+      this.bindLoadedMapSystems(mapId);
       const mapInfo = this.getActiveMapInfo();
       this.ducks.spawnInitialFlock(this.lakeEnv, mapInfo.rareCount, mapInfo.duckSpeedMult, mapId);
+    }
+  }
+
+  private bindLoadedMapSystems(mapId: MapId): void {
+    this.sceneCtrl.setMapAtmosphere(mapId);
+    const sceneData = this.lakeEnv.getActiveMapScene();
+    const save = this.store.getSaveData();
+    if (!sceneData) return;
+    this.npcMgr.spawnForMap(sceneData.npcMounts, sceneData.interactZones);
+    this.worldQuestMgr.loadMapQuest(mapId, save, sceneData.questCheckpoints);
+    this.lakeEnv.setForwardGateUnlocked(this.worldQuestMgr.isGateUnlocked(save));
+    this.livingWorld.bindMapEnvironment(
+      sceneData.swayTargets,
+      sceneData.lanternMats,
+      sceneData.smokeOrigins,
+      sceneData.flowerCenters,
+    );
+  }
+
+  private syncCarriedDucksToSave(): void {
+    const carried = this.ducks.getCarriedSpeciesList();
+    const next = ProgressionManager.syncCarriedDucks(this.store.getSaveData(), carried);
+    this.store.setSaveData(next);
+  }
+
+  private syncQuestProgress(progressChanged: boolean, questJustCompleted: boolean): void {
+    const save = this.store.getSaveData();
+    const mapId = save.selectedMap;
+    const lang = save.settings.language;
+
+    if (progressChanged || questJustCompleted) {
+      let updated = {
+        ...save,
+        questProgress: {
+          ...save.questProgress,
+          [mapId]: {
+            primary: this.worldQuestMgr.state.primary,
+            secondary: this.worldQuestMgr.state.secondary,
+          },
+        },
+      };
+      if (questJustCompleted) {
+        const comp = ProgressionManager.recordWorldQuestCompletion(updated, mapId);
+        updated = comp.updated;
+        if (comp.newlyCompleted) {
+          this.audio.playCatchSuccess(3);
+          this.store.pushToast(
+            'achievement',
+            STRINGS[lang].worldQuestRewardToast,
+            comp.rewardCoins > 0 ? `+${comp.rewardCoins} ${STRINGS[lang].coinsLabel}` : undefined,
+          );
+          if (comp.unlockedMap) {
+            const unlockedInfo = MAP_CATALOG.find((m) => m.id === comp.unlockedMap);
+            if (unlockedInfo) {
+              this.store.pushToast('bonus', STRINGS[lang].toastMapUnlocked, unlockedInfo.name[lang]);
+            }
+          }
+        }
+      }
+      this.store.setSaveData(updated);
+      this.lakeEnv.setForwardGateUnlocked(this.worldQuestMgr.isGateUnlocked(updated));
+    } else {
+      this.lakeEnv.setForwardGateUnlocked(this.worldQuestMgr.isGateUnlocked(save));
     }
   }
 
@@ -279,6 +390,11 @@ export class GameEngine {
     this.store.setMode(mode);
     this.store.clearToasts();
     this.store.setLastResult(null);
+    this.store.setInteractionModal(null);
+    this.interactionPaused = false;
+    this.gateCooldown = 0;
+    this.transitionBanner = null;
+    this.transitionTimer = 0;
     this.inputMgr.clearAll();
 
     // Storm challenge automatically spins up squall weather for authentic feel!
@@ -291,6 +407,7 @@ export class GameEngine {
     this.seasonMgr.setSeason(save.selectedSeason);
 
     const mapInfo = this.getActiveMapInfo();
+    this.bindLoadedMapSystems(mapInfo.id);
     this.boat.setBoat(save.equippedBoat, save.boatUpgrades[save.equippedBoat] ?? 1);
     this.boat.resetAtDock();
     this.net.setNet(save.equippedNet);
@@ -300,6 +417,9 @@ export class GameEngine {
       mapInfo.duckSpeedMult,
       mapInfo.id,
     );
+    if (mode === 'classic' && save.carriedDucks.length > 0) {
+      this.ducks.restoreCarriedDucks(save.carriedDucks, this.boat);
+    }
     this.particles.clearAll();
     this.stabilitySys.reset();
 
@@ -342,38 +462,184 @@ export class GameEngine {
     this.audio.playUiClick();
     this.inputMgr.clearAll();
     this.store.clearToasts();
+    this.store.setInteractionModal(null);
+    this.interactionPaused = false;
+    this.npcMgr.setTalking(null);
     const save = this.store.getSaveData();
     const mapInfo = this.getActiveMapInfo();
     this.weatherMgr.setWeather(save.selectedWeather);
     this.boat.resetAtDock();
+    this.bindLoadedMapSystems(mapInfo.id);
     this.ducks.spawnInitialFlock(this.lakeEnv, mapInfo.rareCount, mapInfo.duckSpeedMult, mapInfo.id);
     this.particles.clearAll();
     this.stabilitySys.reset();
     this.store.setPhase('menu');
   }
 
-  public triggerCatch(): void {
+  public setInteractionPaused(paused: boolean): void {
+    this.interactionPaused = paused;
+    if (paused) {
+      this.inputMgr.clearAll();
+    }
+  }
+
+  public openNPCInteraction(npcId: NPCId): void {
     if (this.store.getPhase() !== 'playing') return;
+    this.audio.playUiClick();
+    this.setInteractionPaused(true);
+    this.npcMgr.setTalking(npcId);
+    this.store.setInteractionModal({ type: 'npc', npcId });
+  }
+
+  public openDuckMarket(): void {
+    this.audio.playUiClick();
+    this.setInteractionPaused(true);
+    this.npcMgr.setTalking('duck_trader');
+    this.store.setInteractionModal({ type: 'duck_market' });
+  }
+
+  public openShopModal(tab: 'boats' | 'nets'): void {
+    this.audio.playUiClick();
+    this.setInteractionPaused(true);
+    this.npcMgr.setTalking(tab === 'boats' ? 'boat_builder' : 'net_maker');
+    this.store.setInteractionModal({ type: 'shop', tab });
+  }
+
+  public closeInteractionModal(): void {
+    this.audio.playUiClick();
+    this.store.setInteractionModal(null);
+    this.npcMgr.setTalking(null);
+    this.setInteractionPaused(false);
+  }
+
+  public sellDucks(selection: Partial<Record<DuckSpeciesId, number>>): number {
+    this.syncCarriedDucksToSave();
+    const save = this.store.getSaveData();
+    const mapId = save.selectedMap;
+    const lang = save.settings.language;
+
+    const res = ProgressionManager.sellCarriedDucks(save, selection, mapId);
+    if (!res.ok) return 0;
+
+    this.ducks.removeSoldDucks(res.soldSpeciesList, this.boat, this.particles);
+    this.store.setSaveData(res.updated);
+
+    const qRes = this.worldQuestMgr.onDucksSold(res.soldCount);
+    this.syncQuestProgress(qRes.progressChanged, qRes.questJustCompleted);
+
+    this.audio.playCatchSuccess(3);
+    this.npcMgr.triggerCelebrate('duck_trader');
+    this.store.pushToast(
+      'bonus',
+      STRINGS[lang].tradeSuccessToast,
+      `+${res.coinsEarned} ${STRINGS[lang].coinsLabel}`,
+    );
+    return res.coinsEarned;
+  }
+
+  public confirmDockReturnToMenu(): void {
+    // Docking at Ben Thuyen preserves carried ducks & progress cleanly — never auto-sells ducks
+    this.syncCarriedDucksToSave();
+    this.returnToMenu();
+  }
+
+  public sailToConnectedMap(targetMapId: MapId, enteredFromSouth: boolean): void {
+    const carried = this.ducks.getCarriedSpeciesList();
+    const prevSave = this.store.getSaveData();
+    const nextUnlocked = prevSave.unlockedMaps.includes(targetMapId)
+      ? prevSave.unlockedMaps
+      : [...prevSave.unlockedMaps, targetMapId];
+
+    const updatedSave = {
+      ...prevSave,
+      selectedMap: targetMapId,
+      unlockedMaps: nextUnlocked,
+      carriedDucks: carried,
+    };
+    this.store.setSaveData(updatedSave);
+
+    this.lakeEnv.loadMap(targetMapId);
+    this.bindLoadedMapSystems(targetMapId);
+
+    if (enteredFromSouth) {
+      this.boat.placeAtSpawn(0, 82, 0, true);
+    } else {
+      this.boat.placeAtSpawn(0, -86, Math.PI, true);
+    }
+
+    const targetInfo = this.getActiveMapInfo();
+    const mode = this.store.getMode();
+    this.ducks.spawnInitialFlock(
+      this.lakeEnv,
+      mode === 'rare_hunt' ? Math.max(4, targetInfo.rareCount) : targetInfo.rareCount,
+      targetInfo.duckSpeedMult,
+      targetInfo.id,
+    );
+    if (carried.length > 0) {
+      this.ducks.restoreCarriedDucks(carried, this.boat);
+    }
+
+    const framing = this.boat.getCameraFraming();
+    this.cameraCtrl.snapToGameplay(this.boat.position, this.boat.yaw, framing.dist, framing.height);
+
+    const lang = updatedSave.settings.language;
+    this.gateCooldown = 2.8;
+    this.transitionBanner = {
+      active: true,
+      title: targetInfo.name[lang],
+      subtitle: STRINGS[lang].transitionEntering,
+    };
+    this.transitionTimer = 2.6;
+    this.audio.playDockComplete();
+  }
+
+  public triggerCatch(): void {
+    if (this.store.getPhase() !== 'playing' || this.interactionPaused) return;
     this.audio.unlock();
     if (this.net.trySwing()) {
       this.audio.playNetWhoosh();
     }
   }
 
-  public tryDockOrDeliver(): void {
-    if (this.store.getPhase() !== 'playing') return;
+  public tryInteractOrDock(): void {
+    if (this.store.getPhase() !== 'playing' || this.interactionPaused) return;
+    const lang = this.store.getSettings().language;
     const onboard = this.ducks.getOnboardCount();
+
     if (this.missionMgr.isInsideDeliveryZone(this.boat.position.x, this.boat.position.z)) {
       if (this.missionMgr.advanceDeliveryZone(onboard)) {
         this.audio.playCatchSuccess(3);
         this.metrics.score += 80;
-        this.store.pushToast('bonus', STRINGS[this.store.getSettings().language].toastDeliveryDone, '+80');
+        this.store.pushToast('bonus', STRINGS[lang].toastDeliveryDone, '+80');
         return;
       }
     }
-    if (this.lakeEnv.isInsideDockZone(this.boat.position)) {
-      this.finishRun(true);
+
+    const npcId = this.npcMgr.findClosestInteractableNPC(this.boat.position);
+    if (npcId) {
+      this.openNPCInteraction(npcId);
+      return;
     }
+
+    const gate = this.lakeEnv.getWaterwayGateTrigger(this.boat.position);
+    if (gate) {
+      if (gate.unlocked) {
+        this.sailToConnectedMap(gate.targetMapId, gate.direction === 'forward');
+      } else {
+        this.store.pushToast('bonus', STRINGS[lang].gateLockedPrompt);
+      }
+      return;
+    }
+
+    if (this.lakeEnv.isInsideDockZone(this.boat.position)) {
+      this.audio.playUiClick();
+      this.setInteractionPaused(true);
+      this.store.setInteractionModal({ type: 'dock_confirm' });
+    }
+  }
+
+  public tryDockOrDeliver(): void {
+    this.tryInteractOrDock();
   }
 
   private finishRun(dockedSafely: boolean): void {
@@ -487,6 +753,12 @@ export class GameEngine {
     if (patch.qualityPreset !== undefined || patch.dynamicResolution !== undefined) {
       const profile = this.qualityMgr.setPreset(s.qualityPreset, s.dynamicResolution);
       this.applyQualityProfile(profile);
+      this.perfSyncTimer = 0;
+      this.store.updatePerf({
+        ...this.store.getSnapshot().perf,
+        effectiveQuality: this.qualityMgr.effectiveQuality,
+        resolutionScale: Number(this.qualityMgr.resolutionScale.toFixed(2)),
+      });
     }
   }
 
@@ -521,6 +793,7 @@ export class GameEngine {
     if (phase === 'paused' || phase === 'result') {
       this.elapsed += dt * 0.25;
       this.lakeEnv.update(this.elapsed, false, this.timeMgr, this.weatherMgr, null);
+      this.livingWorld.update(dt * 0.25, this.elapsed, this.timeMgr, this.weatherMgr);
       this.sceneCtrl.render();
       return;
     }
@@ -528,7 +801,21 @@ export class GameEngine {
     const physStart = performance.now();
     this.elapsed += dt;
     const isPlaying = phase === 'playing';
+    const activePlay = isPlaying && !this.interactionPaused;
     const mode = this.store.getMode();
+
+    if (this.transitionTimer > 0) {
+      this.transitionTimer -= dt;
+      if (this.transitionTimer <= 0) {
+        this.transitionBanner = null;
+      }
+    }
+    if (this.gateCooldown > 0) {
+      this.gateCooldown -= dt;
+    }
+    if (this.gateLockedToastCooldown > 0) {
+      this.gateLockedToastCooldown -= dt;
+    }
 
     this.timeMgr.update(dt, this.elapsed);
     this.weatherMgr.update(
@@ -538,7 +825,7 @@ export class GameEngine {
       this.boat.position.z,
       this.particles,
       this.audio,
-      isPlaying,
+      activePlay,
     );
     this.seasonMgr.update(
       dt,
@@ -548,7 +835,7 @@ export class GameEngine {
       this.weatherMgr.windVector,
     );
 
-    const input = isPlaying ? this.inputMgr.readControlVector() : { throttle: 0, steer: 0 };
+    const input = activePlay ? this.inputMgr.readControlVector() : { throttle: 0, steer: 0 };
     const onboardCount = this.ducks.getOnboardCount();
 
     this.boat.update(
@@ -563,7 +850,7 @@ export class GameEngine {
       mapInfo.id,
     );
 
-    if (isPlaying) {
+    if (activePlay) {
       const col = this.lakeEnv.resolveBoatCollision(this.boat.position, this.boat.getColliderRadius());
       if (col.hit) {
         const { hardImpact } = this.boat.handleCollision(col.normalX, col.normalZ, col.penetration, dt);
@@ -574,7 +861,7 @@ export class GameEngine {
       }
     }
 
-    if (isPlaying && Math.abs(this.boat.speed) > 1.8) {
+    if (activePlay && Math.abs(this.boat.speed) > 1.8) {
       this.audio.playPaddleRipple();
       this.wakeTimer -= dt;
       if (this.wakeTimer <= 0) {
@@ -585,7 +872,7 @@ export class GameEngine {
       }
     }
 
-    if (isPlaying && this.stabilitySys.stability < 36 && onboardCount >= 4) {
+    if (activePlay && this.stabilitySys.stability < 36 && onboardCount >= 4) {
       this.overloadSplashTimer -= dt;
       if (this.overloadSplashTimer <= 0) {
         this.overloadSplashTimer = 0.36;
@@ -611,7 +898,7 @@ export class GameEngine {
       catchZone,
       netInfo.catchRadius,
       netInfo.evasiveGrace,
-      isPlaying,
+      activePlay,
       this.stabilitySys.stability,
       this.weatherMgr.waveAmplitude,
       this.weatherMgr.windVector,
@@ -623,8 +910,11 @@ export class GameEngine {
       mapInfo.id,
     );
 
+    this.npcMgr.update(dt, this.elapsed, this.boat.position);
+    this.livingWorld.update(dt, this.elapsed, this.timeMgr, this.weatherMgr);
+
     let slippingWarning = false;
-    if (isPlaying) {
+    if (activePlay) {
       const stabRes = this.stabilitySys.update(
         dt,
         onboardCount,
@@ -638,10 +928,38 @@ export class GameEngine {
         settings.hapticsEnabled,
         () => {
           this.droppedCount += 1;
+          this.syncCarriedDucksToSave();
         },
       );
       slippingWarning = stabRes.slippingWarning;
       this.missionMgr.updateProgress(onboardCount, this.metrics.rareCount);
+
+      const moveQ = this.worldQuestMgr.onBoatMove(
+        this.boat.position.x,
+        this.boat.position.z,
+        onboardCount,
+        this.elapsed,
+      );
+      if (moveQ.checkpointHit) {
+        this.audio.playCatchSuccess(2);
+        this.store.pushToast('bonus', STRINGS[settings.language].checkpointReachedToast, moveQ.checkpointHit);
+      }
+      if (moveQ.progressChanged || moveQ.questJustCompleted) {
+        this.syncQuestProgress(moveQ.progressChanged, moveQ.questJustCompleted);
+      }
+
+      if (this.gateCooldown <= 0) {
+        const gateHit = this.lakeEnv.getWaterwayGateTrigger(this.boat.position);
+        if (gateHit) {
+          if (gateHit.unlocked) {
+            this.sailToConnectedMap(gateHit.targetMapId, gateHit.direction === 'forward');
+            return;
+          } else if (this.gateLockedToastCooldown <= 0) {
+            this.gateLockedToastCooldown = 3.2;
+            this.store.pushToast('bonus', STRINGS[settings.language].gateLockedPrompt);
+          }
+        }
+      }
 
       if (this.countDown) {
         this.runTimer = Math.max(0, this.runTimer - dt);
@@ -655,25 +973,77 @@ export class GameEngine {
     }
 
     const nearDelivery =
-      isPlaying &&
+      activePlay &&
       this.missionMgr.isInsideDeliveryZone(this.boat.position.x, this.boat.position.z) &&
       onboardCount >= 2;
-    const canDock =
-      nearDelivery ||
-      (isPlaying && this.lakeEnv.isInsideDockZone(this.boat.position) && onboardCount > 0);
+    const nearbyNpc = activePlay ? this.npcMgr.findClosestInteractableNPC(this.boat.position) : null;
+    const nearbyGate = activePlay ? this.lakeEnv.getWaterwayGateTrigger(this.boat.position) : null;
+    const nearDock = activePlay && this.lakeEnv.isInsideDockZone(this.boat.position);
 
-    if (canDock && !this.wasInDockZone) {
+    let nearbyInteractable: NearbyInteractable | null = null;
+    if (nearDelivery) {
+      nearbyInteractable = {
+        kind: 'delivery',
+        id: 'delivery',
+        label: { vi: STRINGS.vi.dockBtn, en: STRINGS.en.dockBtn },
+      };
+    } else if (nearbyNpc) {
+      const npcLabelMap: Record<NPCId, { vi: string; en: string }> = {
+        boat_builder: { vi: STRINGS.vi.npcBoatBuilderName, en: STRINGS.en.npcBoatBuilderName },
+        net_maker: { vi: STRINGS.vi.npcNetMakerName, en: STRINGS.en.npcNetMakerName },
+        duck_trader: { vi: STRINGS.vi.npcDuckTraderName, en: STRINGS.en.npcDuckTraderName },
+      };
+      const shopLabelMap: Record<NPCId, { vi: string; en: string }> = {
+        boat_builder: { vi: STRINGS.vi.shopBoatName, en: STRINGS.en.shopBoatName },
+        net_maker: { vi: STRINGS.vi.shopNetName, en: STRINGS.en.shopNetName },
+        duck_trader: { vi: STRINGS.vi.shopDuckMarketName, en: STRINGS.en.shopDuckMarketName },
+      };
+      nearbyInteractable = {
+        kind: 'npc',
+        id: nearbyNpc,
+        label: npcLabelMap[nearbyNpc],
+        sublabel: shopLabelMap[nearbyNpc],
+      };
+    } else if (nearbyGate) {
+      const targetInfo = MAP_CATALOG.find((m) => m.id === nearbyGate.targetMapId);
+      nearbyInteractable = {
+        kind: 'gate',
+        id: nearbyGate.targetMapId,
+        label: targetInfo ? targetInfo.name : { vi: 'Hồ kế tiếp', en: 'Next Lake' },
+        sublabel: nearbyGate.unlocked
+          ? nearbyGate.direction === 'return'
+            ? { vi: STRINGS.vi.gateReturnPrompt, en: STRINGS.en.gateReturnPrompt }
+            : { vi: STRINGS.vi.gateEnterPrompt, en: STRINGS.en.gateEnterPrompt }
+          : { vi: STRINGS.vi.gateLockedPrompt, en: STRINGS.en.gateLockedPrompt },
+        locked: !nearbyGate.unlocked,
+      };
+    } else if (nearDock) {
+      nearbyInteractable = {
+        kind: 'dock',
+        id: 'dock',
+        label: { vi: STRINGS.vi.dockBtn, en: STRINGS.en.dockBtn },
+      };
+    }
+
+    const canDock = Boolean(nearbyInteractable);
+
+    if (nearDock && !this.wasInDockZone && !nearbyNpc) {
       this.store.pushToast('dock', STRINGS[settings.language].toastDockReady);
     }
-    this.wasInDockZone = canDock;
+    this.wasInDockZone = nearDock;
 
     this.lakeEnv.update(
       this.elapsed,
-      canDock,
+      nearDock || nearDelivery,
       this.timeMgr,
       this.weatherMgr,
       this.missionMgr.progress.activeDeliveryZone,
-      canDock ? this.boat.getBowTieWorld(this.bowTmp) : undefined,
+      nearDock ? this.boat.getBowTieWorld(this.bowTmp) : undefined,
+      this.boat.position,
+      this.boat.yaw,
+      this.boat.speed,
+      this.qualityMgr.getProfile().envLodScale,
+      dt,
     );
     this.particles.update(dt);
     this.sceneCtrl.update(
@@ -692,8 +1062,8 @@ export class GameEngine {
       this.sceneCtrl.camera,
       this.boat.position,
       this.boat.yaw,
-      !isPlaying,
-      canDock,
+      !isPlaying || this.interactionPaused,
+      nearDock || nearDelivery,
       this.stabilitySys.stability,
       settings.cameraShake,
       settings.cameraView,
@@ -713,6 +1083,7 @@ export class GameEngine {
       this.particles.activeCount,
       this.qualityMgr.effectiveQuality,
       this.qualityMgr.resolutionScale,
+      settings.targetFps,
     );
 
     const adapted = this.qualityMgr.stepAdaptive(perfStep.downgradeHint, perfStep.upgradeHint);
@@ -720,7 +1091,7 @@ export class GameEngine {
       this.applyQualityProfile(adapted);
     }
 
-    this.perfSyncTimer -= dt;
+    this.perfSyncTimer -= Math.min(0.5, Math.max(0.001, rawDt));
     if (this.perfSyncTimer <= 0) {
       this.perfSyncTimer = 0.25;
       this.store.updatePerf(perfStep.metrics);
@@ -757,6 +1128,16 @@ export class GameEngine {
           mission: { ...this.missionMgr.progress },
           slippingWarning,
           cameraView: settings.cameraView,
+          nearbyInteractable,
+          activeWorldQuest: { ...this.worldQuestMgr.state },
+          minimapShops: this.lakeEnv.getMinimapShops(),
+          minimapCheckpoints: this.worldQuestMgr.getActiveCheckpoints().map((cp) => ({
+            x: cp.x,
+            z: cp.z,
+            visited: cp.visited,
+          })),
+          minimapGates: this.lakeEnv.getMinimapGates(),
+          transitionBanner: this.transitionBanner,
         });
       }
     }
@@ -764,6 +1145,7 @@ export class GameEngine {
 
   public dispose(): void {
     this.disposed = true;
+    delete (window as unknown as { __DUCK_DEBUG__?: unknown }).__DUCK_DEBUG__;
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);

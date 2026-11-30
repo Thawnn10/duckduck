@@ -1,5 +1,5 @@
 import React from 'react';
-import { HUDState, Language, PerfMetrics } from '../../types/game';
+import { HUDState, Language, PerfMetrics, WORLD_QUESTS } from '../../types/game';
 import { MODE_LABELS, STRINGS, WEATHER_LABELS } from '../../i18n/strings';
 import {
   AnchorIconSVG,
@@ -149,6 +149,31 @@ export const MobileGameHUD: React.FC<MobileGameHUDProps> = ({
             </div>
           )}
 
+          {!viewport.isPortrait && hud.activeWorldQuest && (
+            <div
+              data-quest-pill="true"
+              style={{
+                padding: '2px 9px',
+                borderRadius: 999,
+                background: hud.activeWorldQuest.completed
+                  ? 'rgba(20, 83, 45, 0.78)'
+                  : 'rgba(12, 74, 110, 0.72)',
+                border: `1.5px solid ${hud.activeWorldQuest.completed ? '#4ade80' : '#7dd3fc'}`,
+                color: hud.activeWorldQuest.completed ? '#bbf7d0' : '#e0f2fe',
+                fontSize: isLarge ? 10.5 : 9.5,
+                fontWeight: 800,
+                maxWidth: isLarge ? 320 : 215,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {hud.activeWorldQuest.completed
+                ? `✅ ${s.questGateOpenBadge}`
+                : `🧭 ${WORLD_QUESTS[hud.mapId].title[language]} (${hud.activeWorldQuest.primary}/${WORLD_QUESTS[hud.mapId].targetPrimary})`}
+            </div>
+          )}
+
           {(isDanger || hud.slippingWarning) && (
             <div
               className="anim-danger"
@@ -288,14 +313,32 @@ export const MobileGameHUD: React.FC<MobileGameHUDProps> = ({
             flexShrink: 0,
           }}
         >
-          {hud.canDock && (
+          {hud.nearbyInteractable && (
             <GlossyButton
-              color="green"
-              label={s.dockBtn}
-              icon={<AnchorIconSVG size={15} />}
-              width={isLarge ? 168 : 132}
+              color={
+                hud.nearbyInteractable.kind === 'npc'
+                  ? 'yellow'
+                  : hud.nearbyInteractable.kind === 'gate'
+                  ? hud.nearbyInteractable.locked
+                    ? 'purple'
+                    : 'blue'
+                  : 'green'
+              }
+              label={
+                hud.nearbyInteractable.kind === 'npc'
+                  ? s.talkPromptBtn
+                  : hud.nearbyInteractable.kind === 'gate'
+                  ? hud.nearbyInteractable.label[language]
+                  : s.dockBtn
+              }
+              icon={
+                hud.nearbyInteractable.kind === 'dock' || hud.nearbyInteractable.kind === 'delivery' ? (
+                  <AnchorIconSVG size={15} />
+                ) : undefined
+              }
+              width={isLarge ? 174 : 138}
               height={isLarge ? 44 : 36}
-              fontSize={isLarge ? 13.5 : 11.5}
+              fontSize={isLarge ? 13 : 11}
               onClick={onDock}
               className="anim-pulse-soft"
             />

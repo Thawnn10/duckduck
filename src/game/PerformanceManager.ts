@@ -11,14 +11,14 @@ export class PerformanceManager {
   private lastRenderSlot = performance.now();
   private slowDuration = 0;
   private fastDuration = 0;
+  private cooldownTimer = 0;
 
   public physicsMs = 0;
   public renderMs = 0;
 
   public shouldRenderFrame(now: number, targetFps: TargetFPS): boolean {
-    if (targetFps === 0) return true; // Unlimited
+    if (targetFps === 0) return true;
     const minInterval = 1000 / targetFps;
-    // Allow 1.5ms jitter tolerance so vsync 60/120Hz never misses a beat
     if (now - this.lastRenderSlot + 1.5 < minInterval) {
       return false;
     }
@@ -33,6 +33,7 @@ export class PerformanceManager {
     particleCount: number,
     effectiveQuality: GraphicsQuality,
     resolutionScale: number,
+    targetFps: TargetFPS = 0,
   ): { metrics: PerfMetrics; downgradeHint: boolean; upgradeHint: boolean } {
     const dtMs = Math.max(1, Math.min(200, now - this.lastTickTime));
     this.lastTickTime = now;
@@ -47,29 +48,44 @@ export class PerformanceManager {
       this.sortedScratch[i] = this.frameTimes[i];
     }
     const avgMs = sum / Math.max(1, this.filled);
-    const fps = Math.round(1000 / avgMs);
+    const instantFps = Math.round(1000 / dtMs);
+    const avgFps = Math.round(1000 / avgMs);
 
-    // 1% low FPS (95th percentile frame time to filter one-off OS spikes)
     const slice = this.sortedScratch.subarray(0, this.filled);
     slice.sort();
     const p95Ms = slice[Math.min(this.filled - 1, Math.floor(this.filled * 0.95))] || avgMs;
     const fps1Low = Math.round(1000 / Math.max(1, p95Ms));
 
     const dtSec = dtMs / 1000;
-    if (avgMs > 22) {
-      this.slowDuration += dtSec;
-      this.fastDuration = 0;
-    } else if (avgMs < 9.5) {
-      this.fastDuration += dtSec;
-      this.slowDuration = 0;
-    } else {
-      this.slowDuration = Math.max(0, this.slowDuration - dtSec * 0.5);
+    if (this.cooldownTimer > 0) {
+      this.cooldownTimer = Math.max(0, this.cooldownTimer - dtSec);
     }
 
-    const downgradeHint = this.slowDuration >= 2.8;
-    const upgradeHint = this.fastDuration >= 6.0;
-    if (downgradeHint) this.slowDuration = 0;
-    if (upgradeHint) this.fastDuration = 0;
+    // Hysteresis thresholds keyed to desired target FPS budget
+    const budgetMs = targetFps === 120 || targetFps === 0 ? 11.5 : 1000 / Math.max(30, targetFps);
+    const slowThresh = Math.max(20, budgetMs * 1.45);
+    const fastThresh = Math.min(10.5, budgetMs * 0.82);
+
+    if (this.cooldownTimer <= 0) {
+      if (avgMs > slowThresh) {
+        this.slowDuration += dtSec;
+        this.fastDuration = 0;
+      } else if (avgMs < fastThresh) {
+        this.fastDuration += dtSec;
+        this.slowDuration = 0;
+      } else {
+        this.slowDuration = Math.max(0, this.slowDuration - dtSec * 0.6);
+        this.fastDuration = Math.max(0, this.fastDuration - dtSec * 0.4);
+      }
+    }
+
+    const downgradeHint = this.cooldownTimer <= 0 && this.slowDuration >= 3.0;
+    const upgradeHint = this.cooldownTimer <= 0 && this.fastDuration >= 6.5;
+    if (downgradeHint || upgradeHint) {
+      this.slowDuration = 0;
+      this.fastDuration = 0;
+      this.cooldownTimer = 4.0;
+    }
 
     const perfWithMem = performance as unknown as {
       memory?: { usedJSHeapSize: number };
@@ -81,19 +97,22 @@ export class PerformanceManager {
     const info = renderer.info;
     return {
       metrics: {
-        fps,
+        fps: instantFps,
+        avgFps,
         fps1Low,
         frameMs: Number(avgMs.toFixed(2)),
         physicsMs: Number(this.physicsMs.toFixed(2)),
         renderMs: Number(this.renderMs.toFixed(2)),
         drawCalls: info.render.calls,
         triangles: info.render.triangles,
+        geometries: info.memory.geometries,
         activeObjects: scene.children.length,
         particleCount,
         textures: info.memory.textures,
         memoryMb,
         effectiveQuality,
         resolutionScale: Number(resolutionScale.toFixed(2)),
+        rendererBackend: renderer.capabilities.isWebGL2 ? 'WebGL2' : 'WebGL1',
       },
       downgradeHint,
       upgradeHint,

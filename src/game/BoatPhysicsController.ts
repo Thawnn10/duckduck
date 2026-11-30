@@ -204,6 +204,24 @@ export class BoatPhysicsController {
     this.visualPivot.rotation.set(0, 0, 0);
   }
 
+  public placeAtSpawn(x: number, z: number, yaw: number, clearDucks = false): void {
+    this.position.set(x, 0, z);
+    this.velocity.set(0, 0, 0);
+    this.speed = 0;
+    this.angularVelocity = 0;
+    this.yaw = yaw;
+    this.joltOffset = 0;
+    this.joltVelocity = 0;
+    this.collisionCooldown = 0;
+    this.stuckTimer = 0;
+    if (clearDucks) {
+      this.clearSlots();
+    }
+    this.group.position.copy(this.position);
+    this.group.rotation.y = this.yaw;
+    this.visualPivot.rotation.set(0, 0, 0);
+  }
+
   public getWakeOriginsWorld(outL: THREE.Vector3, outR: THREE.Vector3): void {
     const beam = this.getColliderRadius() * 0.56;
     const sternZ = this.getColliderRadius() * 1.25;

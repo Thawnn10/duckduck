@@ -116,6 +116,43 @@ export interface UIStrings {
   navCollection: string;
   navRank: string;
   navGuide: string;
+  shopBoatName: string;
+  shopNetName: string;
+  shopDuckMarketName: string;
+  npcBoatBuilderName: string;
+  npcNetMakerName: string;
+  npcDuckTraderName: string;
+  talkPromptBtn: string;
+  pressEToTalk: string;
+  dockMenuConfirmTitle: string;
+  dockMenuConfirmDesc: string;
+  dockReturnToMenuBtn: string;
+  keepExploringBtn: string;
+  duckMarketEmpty: string;
+  duckMarketCarry: string;
+  duckMarketUnitPrice: string;
+  duckMarketTotalValue: string;
+  sellOneSpeciesBtn: string;
+  sellAllDucksBtn: string;
+  confirmTradeBtn: string;
+  cancelTradeBtn: string;
+  confirmSalePrompt: string;
+  confirmBuyPrompt: string;
+  tradeSuccessToast: string;
+  questTrackerPrefix: string;
+  questGateOpenBadge: string;
+  gateLockedPrompt: string;
+  gateEnterPrompt: string;
+  gateReturnPrompt: string;
+  transitionEntering: string;
+  checkpointReachedToast: string;
+  worldQuestRewardToast: string;
+  askBoatAdviceBtn: string;
+  askNetAdviceBtn: string;
+  askPriceListBtn: string;
+  openShopBtn: string;
+  openMarketBtn: string;
+  farewellBtn: string;
 }
 
 export const STRINGS: Record<Language, UIStrings> = {
@@ -248,6 +285,44 @@ export const STRINGS: Record<Language, UIStrings> = {
     navCollection: 'Vịt',
     navRank: 'Xếp Hạng',
     navGuide: 'Hướng Dẫn',
+    shopBoatName: 'Xưởng Thuyền Mộc Lam',
+    shopNetName: 'Tiệm Vợt Sóng Xanh',
+    shopDuckMarketName: 'Vựa Vịt Bờ Lau',
+    npcBoatBuilderName: 'Bác Lâm (Thợ Thuyền)',
+    npcNetMakerName: 'Cô Hạnh (Thợ Vợt)',
+    npcDuckTraderName: 'Chú Tư (Thương Lái)',
+    talkPromptBtn: 'NÓI CHUYỆN (E)',
+    pressEToTalk: 'Nhấn E để trò chuyện',
+    dockMenuConfirmTitle: 'RỜI HỒ & VỀ MENU CHÍNH',
+    dockMenuConfirmDesc:
+      'Tiến trình khám phá, nhiệm vụ và đàn vịt đang chở trên thuyền sẽ được giữ nguyên an toàn. Lưu ý: Cập bến không tự động bán vịt — hãy ghé Vựa Vịt Bờ Lau để bán vịt lấy Xu!',
+    dockReturnToMenuBtn: 'Về Menu Chính',
+    keepExploringBtn: 'Chèo Tiếp',
+    duckMarketEmpty: 'Trên thuyền chưa có chú vịt nào! Hãy chèo ra hồ bắt vịt rồi quay lại bán cho chú Tư nhé.',
+    duckMarketCarry: 'Vịt đang chở trên thuyền',
+    duckMarketUnitPrice: 'Đơn giá',
+    duckMarketTotalValue: 'Tổng tiền thu mua',
+    sellOneSpeciesBtn: 'Bán loại này',
+    sellAllDucksBtn: 'Bán Toàn Bộ',
+    confirmTradeBtn: 'Xác Nhận',
+    cancelTradeBtn: 'Hủy',
+    confirmSalePrompt: 'Xác nhận bán số vịt đã chọn để nhận Xu?',
+    confirmBuyPrompt: 'Xác nhận chi Xu cho trang bị này?',
+    tradeSuccessToast: 'Giao dịch thành công!',
+    questTrackerPrefix: 'Nhiệm vụ',
+    questGateOpenBadge: 'Cửa ngõ đã mở!',
+    gateLockedPrompt: 'Cửa ngõ đang khóa — Hoàn thành nhiệm vụ hồ để mở!',
+    gateEnterPrompt: 'Nhấn E hoặc lái thẳng qua cổng để sang hồ mới!',
+    gateReturnPrompt: 'Cổng quay lại hồ trước — Lái qua hoặc nhấn E',
+    transitionEntering: 'Đang tiến vào vùng nước mới...',
+    checkpointReachedToast: 'Đã qua điểm khám phá!',
+    worldQuestRewardToast: 'Hoàn thành nhiệm vụ bản đồ!',
+    askBoatAdviceBtn: 'Hỏi về các loại thuyền',
+    askNetAdviceBtn: 'Hỏi về các loại vợt',
+    askPriceListBtn: 'Hỏi giá thu mua vịt',
+    openShopBtn: 'Xem cửa hàng 3D',
+    openMarketBtn: 'Mở quầy thu mua',
+    farewellBtn: 'Để lần sau',
   },
   en: {
     gameSubtitle: 'DUCK CATCHER – LAKE EXPEDITION',
@@ -378,6 +453,44 @@ export const STRINGS: Record<Language, UIStrings> = {
     navCollection: 'Ducks',
     navRank: 'Ranks',
     navGuide: 'Guide',
+    shopBoatName: 'Moc Lam Boatyard',
+    shopNetName: 'Blue Wave Net Shop',
+    shopDuckMarketName: 'Reed Shore Duck Market',
+    npcBoatBuilderName: 'Master Lam (Boatwright)',
+    npcNetMakerName: 'Miss Hanh (Net Weaver)',
+    npcDuckTraderName: 'Uncle Tu (Duck Trader)',
+    talkPromptBtn: 'TALK (E)',
+    pressEToTalk: 'Press E to talk',
+    dockMenuConfirmTitle: 'RETURN TO MAIN MENU?',
+    dockMenuConfirmDesc:
+      'Your map quests, unlocked gear, and ducks carried onboard are saved safely. Note: Docking does NOT auto-sell ducks — visit Reed Shore Duck Market to sell them for Coins!',
+    dockReturnToMenuBtn: 'Return to Menu',
+    keepExploringBtn: 'Keep Sailing',
+    duckMarketEmpty: 'Your boat hold is empty! Catch ducks out on the lake and bring them back to trade.',
+    duckMarketCarry: 'Ducks Carried Onboard',
+    duckMarketUnitPrice: 'Price',
+    duckMarketTotalValue: 'Total Payout',
+    sellOneSpeciesBtn: 'Sell',
+    sellAllDucksBtn: 'Sell All',
+    confirmTradeBtn: 'Confirm',
+    cancelTradeBtn: 'Cancel',
+    confirmSalePrompt: 'Confirm selling the selected ducks for Coins?',
+    confirmBuyPrompt: 'Confirm spending Coins on this item?',
+    tradeSuccessToast: 'Trade completed!',
+    questTrackerPrefix: 'Quest',
+    questGateOpenBadge: 'Gate Open!',
+    gateLockedPrompt: 'Gate Locked — Complete this lake quest first!',
+    gateEnterPrompt: 'Sail through or press E to enter next lake!',
+    gateReturnPrompt: 'Return Gate — Sail through to go back',
+    transitionEntering: 'Sailing into new waters...',
+    checkpointReachedToast: 'Checkpoint cleared!',
+    worldQuestRewardToast: 'Lake Quest Completed!',
+    askBoatAdviceBtn: 'Ask about boat specs',
+    askNetAdviceBtn: 'Ask about scoop nets',
+    askPriceListBtn: 'Ask duck market prices',
+    openShopBtn: 'Browse 3D Shop',
+    openMarketBtn: 'Open Duck Counter',
+    farewellBtn: 'Maybe later',
   },
 };
 

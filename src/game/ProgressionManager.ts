@@ -4,7 +4,9 @@ import {
   BOAT_CATALOG,
   BoatId,
   CosmeticId,
+  DUCK_CATALOG,
   DUCK_SPECIES_ORDER,
+  DuckSaleRecord,
   DuckSpeciesId,
   LAKE_COSMETICS,
   LeaderboardEntry,
@@ -14,6 +16,7 @@ import {
   NetId,
   RunResult,
   SaveData,
+  WORLD_QUESTS,
 } from '../types/game';
 import { SaveManager } from './SaveManager';
 
@@ -33,6 +36,163 @@ export class ProgressionManager {
     };
     SaveManager.save(updated);
     return { newlyUnlocked: true, updated };
+  }
+
+  static getDuckSellPrice(species: DuckSpeciesId, mapId: MapId, netId: NetId): number {
+    const duckInfo = DUCK_CATALOG[species];
+    const mapMult = MAP_CATALOG.find((m) => m.id === mapId)?.coinMultiplier ?? 1.0;
+    const netBonus = NET_CATALOG.find((n) => n.id === netId)?.coinBonusPct ?? 0;
+    const rarityBoost = duckInfo.rarity === 'rare' ? 1.45 : duckInfo.rarity === 'special' ? 1.18 : 1.0;
+    return Math.max(5, Math.round(duckInfo.coins * rarityBoost * mapMult * (1 + netBonus / 100)));
+  }
+
+  static syncCarriedDucks(data: SaveData, carried: DuckSpeciesId[]): SaveData {
+    const updated: SaveData = {
+      ...data,
+      carriedDucks: [...carried],
+    };
+    SaveManager.save(updated);
+    return updated;
+  }
+
+  static sellCarriedDucks(
+    data: SaveData,
+    toSell: Partial<Record<DuckSpeciesId, number>>,
+    mapId: MapId,
+  ): {
+    ok: boolean;
+    soldCount: number;
+    coinsEarned: number;
+    soldSpeciesList: DuckSpeciesId[];
+    updated: SaveData;
+  } {
+    // Count current inventory atomically so no duck can ever be double-sold
+    const available: Partial<Record<DuckSpeciesId, number>> = {};
+    for (const sp of data.carriedDucks) {
+      available[sp] = (available[sp] ?? 0) + 1;
+    }
+
+    const soldSpeciesList: DuckSpeciesId[] = [];
+    let coinsEarned = 0;
+    const remainingCounts: Partial<Record<DuckSpeciesId, number>> = { ...available };
+
+    for (const sp of DUCK_SPECIES_ORDER) {
+      const req = Math.max(0, Math.floor(toSell[sp] ?? 0));
+      const inv = remainingCounts[sp] ?? 0;
+      const actual = Math.min(req, inv);
+      if (actual <= 0) continue;
+
+      const unitPrice = this.getDuckSellPrice(sp, mapId, data.equippedNet);
+      coinsEarned += unitPrice * actual;
+      remainingCounts[sp] = inv - actual;
+      for (let i = 0; i < actual; i++) {
+        soldSpeciesList.push(sp);
+      }
+    }
+
+    if (soldSpeciesList.length === 0) {
+      return { ok: false, soldCount: 0, coinsEarned: 0, soldSpeciesList: [], updated: data };
+    }
+
+    // Remove exact sold instances preserving remaining carry order
+    const toRemove = { ...remainingCounts };
+    const nextCarried: DuckSpeciesId[] = [];
+    const removeNeeded: Partial<Record<DuckSpeciesId, number>> = {};
+    for (const sp of soldSpeciesList) {
+      removeNeeded[sp] = (removeNeeded[sp] ?? 0) + 1;
+    }
+    void toRemove;
+    for (const sp of data.carriedDucks) {
+      const rem = removeNeeded[sp] ?? 0;
+      if (rem > 0) {
+        removeNeeded[sp] = rem - 1;
+      } else {
+        nextCarried.push(sp);
+      }
+    }
+
+    const nextCollection = { ...data.collectionCounts };
+    for (const sp of soldSpeciesList) {
+      nextCollection[sp] = (nextCollection[sp] ?? 0) + 1;
+    }
+
+    const saleRec: DuckSaleRecord = {
+      id: `sale_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      totalDucks: soldSpeciesList.length,
+      coinsEarned,
+      date: new Date().toLocaleDateString('vi-VN'),
+      mapId,
+    };
+
+    let updated: SaveData = {
+      ...data,
+      coins: data.coins + coinsEarned,
+      carriedDucks: nextCarried,
+      collectionCounts: nextCollection,
+      totalDocked: data.totalDocked + soldSpeciesList.length,
+      bestDocked: Math.max(data.bestDocked, soldSpeciesList.length),
+      totalDucksSold: data.totalDucksSold + soldSpeciesList.length,
+      saleHistory: [saleRec, ...data.saleHistory].slice(0, 20),
+    };
+
+    const discovered = DUCK_SPECIES_ORDER.filter((s) => (nextCollection[s] ?? 0) > 0).length;
+    if (discovered >= 5) {
+      updated = this.unlockAchievement(updated, 'collector_5').updated;
+    }
+
+    SaveManager.save(updated);
+    return {
+      ok: true,
+      soldCount: soldSpeciesList.length,
+      coinsEarned,
+      soldSpeciesList,
+      updated,
+    };
+  }
+
+  static recordWorldQuestCompletion(
+    data: SaveData,
+    mapId: MapId,
+  ): {
+    newlyCompleted: boolean;
+    unlockedMap: MapId | null;
+    rewardCoins: number;
+    updated: SaveData;
+  } {
+    const def = WORLD_QUESTS[mapId];
+    if (!def) return { newlyCompleted: false, unlockedMap: null, rewardCoins: 0, updated: data };
+
+    const alreadyDone = data.completedQuests.includes(mapId);
+    const nextCompleted = alreadyDone ? data.completedQuests : [...data.completedQuests, mapId];
+    const nextGates = data.unlockedGates.includes(mapId)
+      ? data.unlockedGates
+      : [...data.unlockedGates, mapId];
+    const nextMaps =
+      def.unlocksMap && !data.unlockedMaps.includes(def.unlocksMap)
+        ? [...data.unlockedMaps, def.unlocksMap]
+        : data.unlockedMaps;
+
+    let updated: SaveData = {
+      ...data,
+      coins: data.coins + (alreadyDone ? 0 : def.rewardCoins),
+      completedQuests: nextCompleted,
+      unlockedGates: nextGates,
+      unlockedMaps: nextMaps,
+      questProgress: {
+        ...data.questProgress,
+        [mapId]: { primary: def.targetPrimary, secondary: def.targetSecondary ?? 0 },
+      },
+    };
+    if (nextMaps.length >= 3) {
+      updated = this.unlockAchievement(updated, 'world_explorer').updated;
+    }
+    SaveManager.save(updated);
+    return {
+      newlyCompleted: !alreadyDone,
+      unlockedMap: def.unlocksMap,
+      rewardCoins: alreadyDone ? 0 : def.rewardCoins,
+      updated,
+    };
   }
 
   static checkMilestoneMapUnlocks(data: SaveData): { updated: SaveData; newlyUnlockedMaps: MapId[] } {

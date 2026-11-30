@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DUCK_CATALOG, Language } from '../types/game';
+import { DUCK_CATALOG, DuckSpeciesId, Language } from '../types/game';
 import { STRINGS } from '../i18n/strings';
 import { AudioManager } from './AudioManager';
 import { BoatPhysicsController } from './BoatPhysicsController';
@@ -34,6 +34,7 @@ export class CatchSystem {
     metrics: CatchMetrics,
     lang: Language,
     hapticsEnabled: boolean,
+    onCaughtSpecies?: (species: DuckSpeciesId) => void,
   ): boolean {
     const netInfo = net.getNetInfo();
     const zone = net.getCatchZoneWorld(boat.group, this.tmpZone);
@@ -64,6 +65,7 @@ export class CatchSystem {
       const gained = info.points + comboBonus;
       metrics.score += gained;
       metrics.caughtHistory.push(duck.species);
+      onCaughtSpecies?.(duck.species);
 
       store.tryUnlockAchievement('first_catch');
 

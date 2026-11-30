@@ -5,8 +5,25 @@ import {
   DuckSpeciesId,
   GameSettings,
   NetId,
+  QualityPreset,
   SaveData,
 } from '../types/game';
+
+function normalizeQualityPreset(raw: unknown): QualityPreset {
+  if (raw === 'ultra') return 'cinematic_ultra';
+  if (raw === 'low') return 'mobile_perf';
+  if (
+    raw === 'auto' ||
+    raw === 'cinematic_ultra' ||
+    raw === 'ultra_perf' ||
+    raw === 'high' ||
+    raw === 'medium' ||
+    raw === 'mobile_perf'
+  ) {
+    return raw;
+  }
+  return 'auto';
+}
 
 const STORAGE_KEY = 'duck_catcher_3d_save_v2';
 const LEGACY_STORAGE_KEY = 'duck_catcher_3d_save_v1';
@@ -66,6 +83,12 @@ export function createDefaultSave(): SaveData {
     mapBestScores: {},
     completedDailyDate: '',
     leaderboard: [],
+    carriedDucks: [],
+    completedQuests: [],
+    questProgress: {},
+    unlockedGates: [],
+    totalDucksSold: 0,
+    saleHistory: [],
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -112,9 +135,9 @@ export class SaveManager {
       if (!maps.includes('green_valley')) maps.unshift('green_valley');
 
       const legacyQual = parsed.settings?.graphicsQuality;
-      const qualityPreset =
-        parsed.settings?.qualityPreset ??
-        (legacyQual === 'low' || legacyQual === 'medium' || legacyQual === 'high' ? legacyQual : 'auto');
+      const qualityPreset = normalizeQualityPreset(
+        parsed.settings?.qualityPreset ?? legacyQual ?? 'auto',
+      );
 
       const rawUiLayout = (parsed.settings as { uiLayout?: string } | undefined)?.uiLayout;
       const uiLayout =
@@ -142,6 +165,12 @@ export class SaveManager {
         },
         mapBestScores: { ...(parsed.mapBestScores ?? {}) },
         leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 12) : [],
+        carriedDucks: Array.isArray(parsed.carriedDucks) ? parsed.carriedDucks : [],
+        completedQuests: Array.isArray(parsed.completedQuests) ? parsed.completedQuests : [],
+        questProgress: { ...(parsed.questProgress ?? {}) },
+        unlockedGates: Array.isArray(parsed.unlockedGates) ? parsed.unlockedGates : [],
+        totalDucksSold: typeof parsed.totalDucksSold === 'number' ? parsed.totalDucksSold : 0,
+        saleHistory: Array.isArray(parsed.saleHistory) ? parsed.saleHistory.slice(0, 20) : [],
         settings: {
           ...def.settings,
           ...(parsed.settings ?? {}),

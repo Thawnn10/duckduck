@@ -40,6 +40,47 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 108 }) => {
 
     const mapScale = (r - 4) / LAKE_PLAY_RADIUS;
 
+    // Waterway gates (north forward gate + south return gate)
+    for (const g of hud.minimapGates) {
+      const gx = cx + g.x * mapScale;
+      const gy = cy + g.z * mapScale;
+      ctx.fillStyle = g.isReturn ? '#38bdf8' : g.unlocked ? '#4ade80' : '#ef4444';
+      ctx.fillRect(gx - 6, gy - 2.5, 12, 5);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gx - 6, gy - 2.5, 12, 5);
+    }
+
+    // 3D Shop & NPC locations
+    for (const sh of hud.minimapShops) {
+      const sx = cx + sh.x * mapScale;
+      const sy = cy + sh.z * mapScale;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle =
+        sh.id === 'boat_builder' ? '#60a5fa' : sh.id === 'net_maker' ? '#2dd4bf' : '#fbbf24';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Quest exploration checkpoints
+    for (const cp of hud.minimapCheckpoints) {
+      const qx = cx + cp.x * mapScale;
+      const qy = cy + cp.z * mapScale;
+      ctx.beginPath();
+      ctx.arc(qx, qy, 4.2, 0, Math.PI * 2);
+      if (cp.visited) {
+        ctx.fillStyle = '#4ade80';
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    }
+
     // Dock pier marker
     const dx = cx + hud.dockX * mapScale;
     const dy = cy + hud.dockZ * mapScale;

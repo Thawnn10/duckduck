@@ -8,6 +8,7 @@ import {
   SeasonType,
   TimeOfDay,
   WeatherType,
+  WORLD_QUESTS,
 } from '../../types/game';
 import { MODE_LABELS, SEASON_LABELS, STRINGS, TIME_LABELS, WEATHER_LABELS } from '../../i18n/strings';
 import { BackIconSVG, CoinIconSVG, PlayIconSVG, StarIconSVG } from '../components/GameIcons';
@@ -232,6 +233,19 @@ export const WorldSelectionModal: React.FC<WorldSelectionModalProps> = ({
 
                   <div style={{ fontSize: 11, color: '#6b4e32', lineHeight: 1.28, flex: 1 }}>
                     {m.desc[lang]}
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 800,
+                      color: saveData.completedQuests.includes(m.id) ? '#15803d' : '#0369a1',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {saveData.completedQuests.includes(m.id) ? '✅' : '🧭'} {WORLD_QUESTS[m.id].title[lang]}
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 800 }}>
