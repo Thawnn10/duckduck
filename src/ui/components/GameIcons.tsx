@@ -76,31 +76,24 @@ export const GameLogoSVG: React.FC<{ language: Language; width?: number | string
       <path d="M74 148 Q52 128 70 112 Q88 122 92 146 Z" fill="url(#leafGreen)" stroke="#1b6b28" strokeWidth="3.5" />
       <path d="M388 148 Q410 126 390 112 Q372 122 368 146 Z" fill="url(#leafGreen)" stroke="#1b6b28" strokeWidth="3.5" />
 
-      {/* Cute Perched Yellow Duck sitting right on top of the title */}
-      <g transform="translate(185, 8)">
-        {/* Tail & plump body */}
-        <ellipse cx="42" cy="54" rx="30" ry="21" fill="#ffd426" stroke="#7c3a0a" strokeWidth="5" />
-        <path d="M12 46 Q2 32 18 36 Z" fill="#ffd426" stroke="#7c3a0a" strokeWidth="4" strokeLinejoin="round" />
-        {/* Head */}
-        <circle cx="52" cy="30" r="24" fill="#ffe042" stroke="#7c3a0a" strokeWidth="5" />
-        {/* Cute crest tuft */}
-        <path d="M46 8 Q52 -4 58 8 Q64 2 62 12" fill="#ffe042" stroke="#7c3a0a" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Glossy highlight on head */}
-        <ellipse cx="43" cy="20" rx="8" ry="4.5" fill="#fff8b8" opacity="0.85" transform="rotate(-22 43 20)" />
-        {/* Sculpted orange bill */}
-        <path
-          d="M72 28 Q90 25 90 34 Q90 42 71 40 Z"
-          fill="#ff7b1c"
-          stroke="#7c3a0a"
-          strokeWidth="4.5"
-          strokeLinejoin="round"
+      {/* User Brand Duckling Emblem perched cleanly on top of the title */}
+      <g transform="translate(178, 2)">
+        <defs>
+          <clipPath id="brandDuckClip">
+            <circle cx="52" cy="40" r="35" />
+          </clipPath>
+        </defs>
+        <circle cx="52" cy="40" r="39" fill="#ffffff" stroke="#7c370b" strokeWidth="4.5" />
+        <image
+          href="/assets/ui/brand-logo-duck.png"
+          x="17"
+          y="5"
+          width="70"
+          height="70"
+          clipPath="url(#brandDuckClip)"
+          preserveAspectRatio="xMidYMid slice"
         />
-        {/* Expressive eye + catchlight + blush */}
-        <circle cx="62" cy="26" r="5" fill="#18181b" />
-        <circle cx="63.8" cy="24.2" r="2" fill="#ffffff" />
-        <ellipse cx="56" cy="36" rx="5" ry="3" fill="#ff949e" opacity="0.7" />
-        {/* Wing */}
-        <path d="M34 50 Q52 46 56 58 Q46 66 32 60 Z" fill="#f2ad14" stroke="#7c3a0a" strokeWidth="3.5" />
+        <circle cx="52" cy="40" r="35" fill="none" stroke="#ffd43b" strokeWidth="2.5" />
       </g>
 
       {/* Main 3D Extruded Title Text (Shadow -> Thick Brown Outline -> Glossy Gold Fill) */}

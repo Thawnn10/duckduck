@@ -5,9 +5,10 @@ import { LAKE_PLAY_RADIUS } from '../../game/LakeEnvironment';
 interface MinimapProps {
   hud: HUDState;
   size?: number;
+  remotePlayers?: Array<{ x: number; z: number; displayName: string }>;
 }
 
-export const Minimap: React.FC<MinimapProps> = ({ hud, size = 108 }) => {
+export const Minimap: React.FC<MinimapProps> = ({ hud, size = 108, remotePlayers = [] }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -123,6 +124,19 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 108 }) => {
       ctx.fill();
     }
 
+    // Remote multiplayer opponent dots
+    for (const rp of remotePlayers) {
+      const rx = cx + rp.x * mapScale;
+      const ry = cy + rp.z * mapScale;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#fb7185';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
     // Player boat triangle
     const px = cx + hud.playerX * mapScale;
     const py = cy + hud.playerZ * mapScale;
@@ -142,7 +156,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 108 }) => {
     ctx.restore();
 
     ctx.restore();
-  }, [hud, size]);
+  }, [hud, size, remotePlayers]);
 
   return (
     <div

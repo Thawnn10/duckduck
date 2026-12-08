@@ -22,6 +22,7 @@ interface MobileGameHUDProps {
   showFps: boolean;
   language: Language;
   viewport: ResponsiveViewport;
+  remotePlayers?: Array<{ x: number; z: number; displayName: string }>;
   onPause: () => void;
   onCatch: () => void;
   onDock: () => void;
@@ -41,6 +42,7 @@ export const MobileGameHUD: React.FC<MobileGameHUDProps> = ({
   showFps,
   language,
   viewport,
+  remotePlayers,
   onPause,
   onCatch,
   onDock,
@@ -213,7 +215,7 @@ export const MobileGameHUD: React.FC<MobileGameHUDProps> = ({
               title={s.pauseTitle}
             />
           </div>
-          <Minimap hud={hud} size={minimapSize} />
+          <Minimap hud={hud} size={minimapSize} remotePlayers={remotePlayers} />
         </div>
       </div>
 

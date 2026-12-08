@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BoatId, MapId } from '../types/game';
+import { BoatId, FLAG_CATALOG, FlagId, MapId } from '../types/game';
 import { BoatManager, BoatSlot } from './BoatManager';
 import { BoatControlVector } from './MobileInputManager';
 import { getWaterHeight } from './LakeEnvironment';
@@ -28,6 +28,10 @@ export class BoatPhysicsController {
   private collisionCooldown = 0;
   private stuckTimer = 0;
   private celebrateTimer = 0;
+  private waveRockTimer = 0;
+  private sternFlagGroup: THREE.Group | null = null;
+  private sternFlagCloth: THREE.Mesh | null = null;
+  private equippedFlagId: FlagId = 'none';
   private readonly tmpVec = new THREE.Vector3();
 
   constructor(boatMgr: BoatManager, initialBoat: BoatId = 'classic', upgradeLv = 1) {
@@ -92,6 +96,45 @@ export class BoatPhysicsController {
     this.visualPivot.add(this.boatParts.root);
     this.repositionCaptainForBoat(id);
     this.slots = this.boatMgr.generateSlotsForBoat(id);
+    this.setFlag(this.equippedFlagId);
+  }
+
+  public setFlag(flagId: FlagId): void {
+    this.equippedFlagId = flagId;
+    if (this.sternFlagGroup) {
+      this.visualPivot.remove(this.sternFlagGroup);
+      this.sternFlagGroup.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry?.dispose();
+          const m = o.material;
+          if (m && !Array.isArray(m)) m.dispose();
+        }
+      });
+      this.sternFlagGroup = null;
+      this.sternFlagCloth = null;
+    }
+    if (flagId === 'none') return;
+    const info = FLAG_CATALOG.find((f) => f.id === flagId);
+    if (!info) return;
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, 1.35, 6),
+      new THREE.MeshStandardMaterial({ color: '#5c3317', roughness: 0.72 }),
+    );
+    pole.position.set(-0.48, 1.05, 1.55);
+    const cloth = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 0.36, 0.64),
+      new THREE.MeshStandardMaterial({ color: info.color, roughness: 0.42 }),
+    );
+    cloth.position.set(-0.48, 1.52, 1.88);
+    g.add(pole, cloth);
+    this.visualPivot.add(g);
+    this.sternFlagGroup = g;
+    this.sternFlagCloth = cloth;
+  }
+
+  public triggerWaveRock(durationSec = 2.6): void {
+    this.waveRockTimer = Math.max(this.waveRockTimer, durationSec);
   }
 
   public allocateSlot(duckId: number): BoatSlot | null {
@@ -245,11 +288,12 @@ export class BoatPhysicsController {
     waveAmp: number,
     windVec: THREE.Vector2,
     mapId: MapId,
+    speedBonusMult = 1.0,
   ): void {
     const info = this.boatMgr.getBoatInfo(this.currentBoatId);
     const cap = this.getCapacity();
     const loadRatio = Math.min(1, onboardCount / Math.max(1, cap));
-    const upgSpeedMult = 1 + (this.upgradeLevel - 1) * 0.07;
+    const upgSpeedMult = (1 + (this.upgradeLevel - 1) * 0.07) * speedBonusMult;
 
     const maxForward = (info.maxSpeed * upgSpeedMult) - loadRatio * 2.1;
     const maxReverse = maxForward * 0.44;
@@ -302,10 +346,17 @@ export class BoatPhysicsController {
       (this.speed / Math.max(1, maxForward)) * 0.072 +
       Math.sin(elapsed * 1.9 + this.position.z * 0.3) * 0.022 * waveAmp;
     const overloadFactor = Math.max(0, (100 - stability) / 100);
+    if (this.waveRockTimer > 0) this.waveRockTimer = Math.max(0, this.waveRockTimer - dt);
+    const rockBoost = this.waveRockTimer > 0 ? Math.sin(elapsed * 14.0) * 0.16 : 0;
     const wobble =
       Math.sin(elapsed * (2.6 + overloadFactor * 3.1)) *
-      (0.022 * waveAmp + (overloadFactor * 0.15) / info.stabilityFactor);
+      (0.022 * waveAmp + (overloadFactor * 0.15) / info.stabilityFactor) +
+      rockBoost;
     const bankTarget = -(this.angularVelocity * 0.078) / info.stabilityFactor + wobble;
+
+    if (this.sternFlagCloth) {
+      this.sternFlagCloth.rotation.y = Math.sin(elapsed * (6.2 + Math.abs(this.speed) * 0.6)) * 0.28;
+    }
 
     this.visualPivot.rotation.x += (pitchTarget - this.visualPivot.rotation.x) * Math.min(1, dt * 7);
     this.visualPivot.rotation.z += (bankTarget - this.visualPivot.rotation.z) * Math.min(1, dt * 7);

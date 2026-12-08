@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENTS,
   AchievementId,
+  AvatarFrameId,
   BOAT_CATALOG,
   BoatId,
   CosmeticId,
@@ -8,6 +9,9 @@ import {
   DUCK_SPECIES_ORDER,
   DuckSaleRecord,
   DuckSpeciesId,
+  FLAG_CATALOG,
+  FlagId,
+  FRAME_CATALOG,
   LAKE_COSMETICS,
   LeaderboardEntry,
   MAP_CATALOG,
@@ -16,6 +20,8 @@ import {
   NetId,
   RunResult,
   SaveData,
+  TRAIL_CATALOG,
+  TrailId,
   WORLD_QUESTS,
 } from '../types/game';
 import { SaveManager } from './SaveManager';
@@ -318,6 +324,63 @@ export class ProgressionManager {
       coins: data.coins - info.cost,
       unlockedCosmetics: [...data.unlockedCosmetics, id],
       enabledCosmetics: [...data.enabledCosmetics, id],
+    };
+    SaveManager.save(updated);
+    return { ok: true, updated };
+  }
+
+  static buyOrEquipTrail(data: SaveData, id: TrailId): { ok: boolean; updated: SaveData } {
+    const info = TRAIL_CATALOG.find((t) => t.id === id);
+    if (!info) return { ok: false, updated: data };
+    if (data.unlockedTrails.includes(id)) {
+      const updated = { ...data, equippedTrail: id };
+      SaveManager.save(updated);
+      return { ok: true, updated };
+    }
+    if (data.coins < info.cost) return { ok: false, updated: data };
+    const updated: SaveData = {
+      ...data,
+      coins: data.coins - info.cost,
+      unlockedTrails: [...data.unlockedTrails, id],
+      equippedTrail: id,
+    };
+    SaveManager.save(updated);
+    return { ok: true, updated };
+  }
+
+  static buyOrEquipFlag(data: SaveData, id: FlagId): { ok: boolean; updated: SaveData } {
+    const info = FLAG_CATALOG.find((f) => f.id === id);
+    if (!info) return { ok: false, updated: data };
+    if (data.unlockedFlags.includes(id)) {
+      const updated = { ...data, equippedFlag: id };
+      SaveManager.save(updated);
+      return { ok: true, updated };
+    }
+    if (data.coins < info.cost) return { ok: false, updated: data };
+    const updated: SaveData = {
+      ...data,
+      coins: data.coins - info.cost,
+      unlockedFlags: [...data.unlockedFlags, id],
+      equippedFlag: id,
+    };
+    SaveManager.save(updated);
+    return { ok: true, updated };
+  }
+
+  static buyOrEquipFrame(data: SaveData, id: AvatarFrameId): { ok: boolean; updated: SaveData } {
+    const info = FRAME_CATALOG.find((f) => f.id === id);
+    if (!info) return { ok: false, updated: data };
+    if (data.unlockedFrames.includes(id)) {
+      const updated = { ...data, avatarFrame: id };
+      SaveManager.save(updated);
+      return { ok: true, updated };
+    }
+    if (data.coins < info.cost) return { ok: false, updated: data };
+    const updated: SaveData = {
+      ...data,
+      coins: data.coins - info.cost,
+      unlockedFrames: [...data.unlockedFrames, id],
+      avatarFrame: id,
     };
     SaveManager.save(updated);
     return { ok: true, updated };

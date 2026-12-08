@@ -138,21 +138,24 @@ function createDuckIconPng(size = 256) {
   ]);
 }
 
-const png = createDuckIconPng(256);
-const icoHeader = Buffer.alloc(22);
-icoHeader.writeUInt16LE(0, 0); // reserved
-icoHeader.writeUInt16LE(1, 2); // type: ICO
-icoHeader.writeUInt16LE(1, 4); // count: 1 image
-icoHeader[6] = 0; // width 0 => 256px
-icoHeader[7] = 0; // height 0 => 256px
-icoHeader[8] = 0; // colors
-icoHeader[9] = 0; // reserved
-icoHeader.writeUInt16LE(1, 10); // planes
-icoHeader.writeUInt16LE(32, 12); // bpp
-icoHeader.writeUInt32LE(png.length, 14);
-icoHeader.writeUInt32LE(22, 18); // offset
-
-fs.writeFileSync(icoPath, Buffer.concat([icoHeader, png]));
+const png = fs.existsSync(path.join(rootDir, 'public', 'assets', 'ui', 'brand-logo-duck.png'))
+  ? fs.readFileSync(path.join(rootDir, 'public', 'assets', 'ui', 'brand-logo-duck.png'))
+  : createDuckIconPng(256);
+if (!fs.existsSync(icoPath)) {
+  const icoHeader = Buffer.alloc(22);
+  icoHeader.writeUInt16LE(0, 0); // reserved
+  icoHeader.writeUInt16LE(1, 2); // type: ICO
+  icoHeader.writeUInt16LE(1, 4); // count: 1 image
+  icoHeader[6] = 0; // width 0 => 256px
+  icoHeader[7] = 0; // height 0 => 256px
+  icoHeader[8] = 0; // colors
+  icoHeader[9] = 0; // reserved
+  icoHeader.writeUInt16LE(1, 10); // planes
+  icoHeader.writeUInt16LE(32, 12); // bpp
+  icoHeader.writeUInt32LE(png.length, 14);
+  icoHeader.writeUInt32LE(22, 18); // offset
+  fs.writeFileSync(icoPath, Buffer.concat([icoHeader, png]));
+}
 
 const zipStats = fs.statSync(zipPath);
 const icoStats = fs.statSync(icoPath);

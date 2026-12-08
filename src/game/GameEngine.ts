@@ -7,6 +7,7 @@ import {
   DUCK_CATALOG,
   DUCK_SPECIES_ORDER,
   DuckSpeciesId,
+  FlagId,
   GameMode,
   GameSettings,
   MAP_CATALOG,
@@ -18,8 +19,11 @@ import {
   RunResult,
   SeasonType,
   TimeOfDay,
+  TrailId,
   WeatherType,
 } from '../types/game';
+import { MatchPlayerState, MatchSnapshot, MultiplayerMode } from '../types/online';
+import { RoomSocketClient } from '../online/RoomSocketClient';
 import { STRINGS } from '../i18n/strings';
 import { AudioManager } from './AudioManager';
 import { BoatManager } from './BoatManager';
@@ -27,7 +31,9 @@ import { BoatPhysicsController } from './BoatPhysicsController';
 import { CameraController } from './CameraController';
 import { CatchMetrics, CatchSystem } from './CatchSystem';
 import { DuckManager } from './DuckManager';
+import { FloatingLabelManager } from './FloatingLabelManager';
 import { GameScene } from './GameScene';
+import { GateGuideSystem } from './GateGuideSystem';
 import { createInitialHUD, GameStateStore } from './GameState';
 import { GraphicsQualityManager, QualityProfile } from './GraphicsQualityManager';
 import { DOCK_ZONE_CENTER, LakeEnvironment } from './LakeEnvironment';
@@ -40,6 +46,7 @@ import { NPCManager } from './NPCManager';
 import { ParticleSystem } from './ParticleSystem';
 import { PerformanceManager } from './PerformanceManager';
 import { ProgressionManager } from './ProgressionManager';
+import { RemotePlayersManager } from './RemotePlayersManager';
 import { SeasonManager } from './SeasonManager';
 import { StabilitySystem } from './StabilitySystem';
 import { TimeOfDayManager } from './TimeOfDayManager';
@@ -73,6 +80,24 @@ export class GameEngine {
   private readonly npcMgr = new NPCManager();
   private readonly worldQuestMgr = new WorldQuestManager();
   private readonly livingWorld = new LivingWorldManager();
+  private readonly floatingLabels = new FloatingLabelManager();
+  private readonly gateGuide = new GateGuideSystem();
+  private readonly remotePlayers: RemotePlayersManager;
+
+  // Multiplayer runtime state
+  private mpActive = false;
+  private mpMode: MultiplayerMode = 'race_lake';
+  private mpSelfUserId = '';
+  private mpSocket: RoomSocketClient | null = null;
+  private unsubMpSocket: (() => void) | null = null;
+  private mpSnapshot: MatchSnapshot | null = null;
+  private mpPlayers: MatchPlayerState[] = [];
+  private mpServerOffsetMs = 0;
+  private mpMoveSendTimer = 0;
+  private mpSpeakingIds = new Set<string>();
+  private mpTrailId: TrailId = 'none';
+  private mpBackupNetActive = false;
+  private gateUnlockChimePlayed = false;
 
   private rafId = 0;
   private lastTimestamp = 0;
@@ -128,7 +153,10 @@ export class GameEngine {
       save.equippedBoat,
       save.boatUpgrades[save.equippedBoat] ?? 1,
     );
+    this.boat.setFlag(save.equippedFlag);
+    this.mpTrailId = save.equippedTrail;
     this.net = new NetPhysicsController(this.netMgr, save.equippedNet);
+    this.remotePlayers = new RemotePlayersManager(this.boatMgr, this.netMgr);
     this.boat.getNetHandMount().add(this.net.pivot);
     this.sceneCtrl.scene.add(this.boat.group);
 
@@ -136,6 +164,9 @@ export class GameEngine {
     this.sceneCtrl.scene.add(this.particles.group);
     this.sceneCtrl.scene.add(this.npcMgr.group);
     this.sceneCtrl.scene.add(this.livingWorld.group);
+    this.sceneCtrl.scene.add(this.floatingLabels.group);
+    this.sceneCtrl.scene.add(this.gateGuide.group);
+    this.sceneCtrl.scene.add(this.remotePlayers.group);
 
     this.applyQualityProfile(this.qualityMgr.getProfile());
     this.audio.setVolumes(
@@ -200,6 +231,11 @@ export class GameEngine {
   private wireNetCallbacks(): void {
     this.net.onScoopPeak = () => {
       if (this.store.getPhase() !== 'playing' || this.interactionPaused) return false;
+      if (this.mpActive && this.mpSocket) {
+        // Server-authoritative multiplayer swing: send yaw and let server confirm catches
+        this.mpSocket.send({ type: 'swing_net', yaw: this.boat.yaw });
+        return true;
+      }
       const settings = this.store.getSettings();
       return this.catchSys.handleScoopPeak(
         this.elapsed,
@@ -255,6 +291,8 @@ export class GameEngine {
       this.tryInteractOrDock();
     } else if (e.code === 'KeyC') {
       this.cycleCameraView();
+    } else if (e.code === 'KeyQ' && this.mpActive) {
+      this.useMultiplayerItem();
     }
   };
 
@@ -326,8 +364,10 @@ export class GameEngine {
     const save = this.store.getSaveData();
     if (!sceneData) return;
     this.npcMgr.spawnForMap(sceneData.npcMounts, sceneData.interactZones);
+    this.floatingLabels.bindForMap(sceneData.npcMounts, save.settings.language);
     this.worldQuestMgr.loadMapQuest(mapId, save, sceneData.questCheckpoints);
-    this.lakeEnv.setForwardGateUnlocked(this.worldQuestMgr.isGateUnlocked(save));
+    this.gateUnlockChimePlayed = this.worldQuestMgr.isGateUnlocked(save);
+    this.lakeEnv.setForwardGateUnlocked(this.gateUnlockChimePlayed);
     this.livingWorld.bindMapEnvironment(
       sceneData.swayTargets,
       sceneData.lanternMats,
@@ -465,6 +505,7 @@ export class GameEngine {
     this.store.setInteractionModal(null);
     this.interactionPaused = false;
     this.npcMgr.setTalking(null);
+    this.cleanupMultiplayerMatch();
     const save = this.store.getSaveData();
     const mapInfo = this.getActiveMapInfo();
     this.weatherMgr.setWeather(save.selectedWeather);
@@ -474,6 +515,183 @@ export class GameEngine {
     this.particles.clearAll();
     this.stabilitySys.reset();
     this.store.setPhase('menu');
+  }
+
+  public setVoiceSpeakingIds(ids: string[]): void {
+    this.mpSpeakingIds = new Set(ids);
+  }
+
+  public equipTrail(id: TrailId): void {
+    this.mpTrailId = id;
+  }
+
+  public equipFlag(id: FlagId): void {
+    this.boat.setFlag(id);
+  }
+
+  public useMultiplayerItem(): void {
+    if (!this.mpActive || !this.mpSocket) return;
+    this.mpSocket.send({ type: 'use_item' });
+  }
+
+  public switchToBackupNet(): void {
+    if (!this.mpActive || !this.mpSocket) return;
+    this.mpBackupNetActive = true;
+    this.net.setNet('basic');
+    this.mpSocket.send({ type: 'switch_backup_net' });
+  }
+
+  private cleanupMultiplayerMatch(): void {
+    this.mpActive = false;
+    this.unsubMpSocket?.();
+    this.unsubMpSocket = null;
+    this.mpSocket = null;
+    this.mpSnapshot = null;
+    this.mpPlayers = [];
+    this.mpBackupNetActive = false;
+    this.remotePlayers.clearAll();
+    this.store.updateMultiplayerHUD(null);
+  }
+
+  public enterMultiplayerMatch(
+    snapshot: MatchSnapshot,
+    socket: RoomSocketClient,
+    selfUserId: string,
+  ): void {
+    this.cleanupMultiplayerMatch();
+    this.audio.unlock();
+    this.store.clearToasts();
+    this.store.setInteractionModal(null);
+    this.interactionPaused = false;
+    this.mpActive = true;
+    this.mpMode = snapshot.mode;
+    this.mpSelfUserId = selfUserId;
+    this.mpSocket = socket;
+    this.mpSnapshot = snapshot;
+    this.mpPlayers = snapshot.players;
+    this.mpServerOffsetMs = snapshot.serverNowMs - Date.now();
+    this.mpMoveSendTimer = 0;
+    this.mpBackupNetActive = false;
+
+    const selfState = snapshot.players.find((p) => p.userId === selfUserId);
+    const activeStage = snapshot.stages[selfState?.stageIndex ?? 0] ?? snapshot.stages[0];
+    const targetMapId = activeStage?.mapId ?? snapshot.mapId;
+
+    this.store.setMode('classic');
+    this.selectEnvironment(targetMapId, MAP_CATALOG.find((m) => m.id === targetMapId)?.defaultWeather ?? 'sunny', 'daytime', 'spring');
+    this.boat.setBoat(selfState?.boatId ?? 'classic', 1);
+    this.boat.setFlag(selfState?.flagId ?? 'none');
+    this.mpTrailId = selfState?.trailId ?? 'none';
+    this.net.setNet(selfState?.netId ?? 'basic');
+    this.boat.placeAtSpawn(selfState?.x ?? 0, selfState?.z ?? 17, selfState?.yaw ?? 0, true);
+    this.particles.clearAll();
+    this.stabilitySys.reset();
+
+    const stageDucks = snapshot.ducks
+      .filter((d) => d.stageIndex === (selfState?.stageIndex ?? 0))
+      .map((d) => ({ id: d.id, species: d.species as DuckSpeciesId, x: d.x, z: d.z, yaw: d.yaw, speed: d.speed }));
+    this.ducks.clearAll();
+    this.ducks.syncServerDucks(stageDucks);
+
+    this.unsubMpSocket = socket.subscribe((ev) => {
+      if (!this.mpActive) return;
+      const lang = this.store.getSettings().language;
+
+      if (ev.type === 'state_delta') {
+        this.mpServerOffsetMs = ev.serverNowMs - Date.now();
+        if (this.mpSnapshot) this.mpSnapshot.endsAtMs = ev.endsAtMs;
+        const mapById = new Map(this.mpPlayers.map((p) => [p.userId, p]));
+        for (const deltaP of ev.players) {
+          const uid = String(deltaP.userId);
+          const prev = mapById.get(uid);
+          if (prev) Object.assign(prev, deltaP);
+        }
+        const me = this.mpPlayers.find((p) => p.userId === this.mpSelfUserId);
+        const myStage = me?.stageIndex ?? 0;
+        const stageDucksNow = ev.ducks
+          .filter((d) => d[4] === myStage)
+          .map((d) => {
+            const meta = this.mpSnapshot?.ducks.find((sd) => sd.id === d[0]);
+            return {
+              id: d[0],
+              species: (meta?.species ?? 'classic') as DuckSpeciesId,
+              x: d[1],
+              z: d[2],
+              yaw: d[3],
+              speed: meta?.speed ?? 1.6,
+            };
+          });
+        this.ducks.syncServerDucks(stageDucksNow);
+        if (me) {
+          this.lakeEnv.setForwardGateUnlocked(me.gateUnlocked);
+          if (this.mpBackupNetActive && me.netJammedUntilMs <= ev.serverNowMs) {
+            this.mpBackupNetActive = false;
+            this.net.setNet(me.netId);
+          }
+        }
+      } else if (ev.type === 'ducks_caught') {
+        if (this.mpSnapshot) {
+          const caughtIds = new Set(ev.caught.map((c) => c.id));
+          this.mpSnapshot.ducks = [
+            ...this.mpSnapshot.ducks.filter((d) => !caughtIds.has(d.id)),
+            ...(ev.respawned as MatchSnapshot['ducks']),
+          ];
+        }
+        if (ev.userId === this.mpSelfUserId) {
+          for (const c of ev.caught) {
+            this.ducks.catchServerDuckById(c.id, this.boat);
+            this.store.pushToast(c.rare ? 'bonus' : 'catch', `+1 ${STRINGS[lang].toastCaught}`, `+${c.points}`);
+          }
+          this.audio.playCatchSuccess(ev.caught.length);
+          if (ev.awardedItem) {
+            this.store.pushToast('bonus', '🎲 +1 Item!', ev.awardedItem);
+          }
+        } else {
+          this.remotePlayers.triggerSwing(ev.userId);
+        }
+      } else if (ev.type === 'player_swing') {
+        this.remotePlayers.triggerSwing(ev.userId);
+      } else if (ev.type === 'item_effect') {
+        const eff = ev.effect;
+        if (eff.targetUserId === this.mpSelfUserId) {
+          if (eff.kind === 'wave_rock') {
+            this.boat.triggerWaveRock(2.8);
+            if (ev.droppedDuck) {
+              this.ducks.dropOneOnboardDuck(this.boat, this.particles);
+              this.store.pushToast('drop', STRINGS[lang].toastDropped);
+            }
+          } else if (eff.kind === 'duck_snatch') {
+            this.store.pushToast('bonus', STRINGS[lang].reclaimBuffLabel);
+          } else if (eff.kind === 'net_jam') {
+            this.store.pushToast('drop', STRINGS[lang].backupNetBtn);
+          }
+        }
+      } else if (ev.type === 'checkpoint_hit') {
+        this.audio.playCatchSuccess(2);
+        this.store.pushToast('bonus', STRINGS[lang].checkpointReachedToast, ev.label);
+      } else if (ev.type === 'stage_advanced' && ev.userId === this.mpSelfUserId) {
+        if (!ev.finishedMatch && ev.newMapId) {
+          const nextMap = ev.newMapId as MapId;
+          this.lakeEnv.loadMap(nextMap);
+          this.bindLoadedMapSystems(nextMap);
+          this.boat.placeAtSpawn(0, 80, 0, false);
+          this.audio.playDockComplete();
+          this.transitionBanner = {
+            active: true,
+            title: MAP_CATALOG.find((m) => m.id === nextMap)?.name[lang] ?? nextMap,
+            subtitle: STRINGS[lang].transitionEntering,
+          };
+          this.transitionTimer = 2.4;
+        }
+      } else if (ev.type === 'match_result') {
+        this.audio.playDockComplete();
+        this.store.setPhase('result');
+      }
+    });
+
+    const framing = this.boat.getCameraFraming();
+    this.cameraCtrl.snapToGameplay(this.boat.position, this.boat.yaw, framing.dist, framing.height);
+    this.store.setPhase('playing');
   }
 
   public setInteractionPaused(paused: boolean): void {
@@ -621,6 +839,14 @@ export class GameEngine {
       return;
     }
 
+    if (this.mpActive && this.mpSocket) {
+      const me = this.mpPlayers.find((p) => p.userId === this.mpSelfUserId);
+      if (me?.gateUnlocked) {
+        this.mpSocket.send({ type: 'enter_gate' });
+        return;
+      }
+    }
+
     const gate = this.lakeEnv.getWaterwayGateTrigger(this.boat.position);
     if (gate) {
       if (gate.unlocked) {
@@ -750,6 +976,9 @@ export class GameEngine {
     this.store.updateSettings(patch);
     const s = this.store.getSettings();
     this.audio.setVolumes(s.musicVolume, s.sfxMuted ? 0 : s.sfxVolume);
+    if (patch.language !== undefined) {
+      this.floatingLabels.setLanguage(s.language);
+    }
     if (patch.qualityPreset !== undefined || patch.dynamicResolution !== undefined) {
       const profile = this.qualityMgr.setPreset(s.qualityPreset, s.dynamicResolution);
       this.applyQualityProfile(profile);
@@ -837,6 +1066,9 @@ export class GameEngine {
 
     const input = activePlay ? this.inputMgr.readControlVector() : { throttle: 0, steer: 0 };
     const onboardCount = this.ducks.getOnboardCount();
+    const serverNowEst = Date.now() + this.mpServerOffsetMs;
+    const meState = this.mpActive ? this.mpPlayers.find((p) => p.userId === this.mpSelfUserId) : undefined;
+    const reclaimMult = meState && meState.reclaimBuffUntilMs > serverNowEst ? 1.15 : 1.0;
 
     this.boat.update(
       dt,
@@ -848,7 +1080,23 @@ export class GameEngine {
       this.weatherMgr.waveAmplitude,
       this.weatherMgr.windVector,
       mapInfo.id,
+      reclaimMult,
     );
+
+    if (activePlay && this.mpActive && this.mpSocket) {
+      this.mpMoveSendTimer -= dt;
+      if (this.mpMoveSendTimer <= 0) {
+        this.mpMoveSendTimer = 0.066; // ~15Hz telemetry
+        this.mpSocket.send({
+          type: 'move',
+          x: Number(this.boat.position.x.toFixed(2)),
+          z: Number(this.boat.position.z.toFixed(2)),
+          yaw: Number(this.boat.yaw.toFixed(3)),
+          speed: Number(this.boat.speed.toFixed(2)),
+          braking: input.throttle < -0.1 || Math.abs(this.boat.speed) < 2.2,
+        });
+      }
+    }
 
     if (activePlay) {
       const col = this.lakeEnv.resolveBoatCollision(this.boat.position, this.boat.getColliderRadius());
@@ -869,6 +1117,9 @@ export class GameEngine {
         this.boat.getWakeOriginsWorld(this.wakeL, this.wakeR);
         this.particles.spawnWakeFoam(this.wakeL);
         this.particles.spawnWakeFoam(this.wakeR);
+        if (this.mpTrailId !== 'none') {
+          this.particles.spawnCosmeticTrail(this.wakeL, this.mpTrailId);
+        }
       }
     }
 
@@ -903,18 +1154,75 @@ export class GameEngine {
       this.weatherMgr.waveAmplitude,
       this.weatherMgr.windVector,
     );
-    this.ducks.maintainFlockPopulation(
-      this.lakeEnv,
-      mode === 'rare_hunt' ? Math.max(4, mapInfo.rareCount) : mapInfo.rareCount,
-      mapInfo.duckSpeedMult,
-      mapInfo.id,
-    );
+    if (!this.mpActive) {
+      this.ducks.maintainFlockPopulation(
+        this.lakeEnv,
+        mode === 'rare_hunt' ? Math.max(4, mapInfo.rareCount) : mapInfo.rareCount,
+        mapInfo.duckSpeedMult,
+        mapInfo.id,
+      );
+    } else if (this.mpSnapshot) {
+      this.remotePlayers.syncPlayers(
+        this.mpPlayers,
+        this.mpSelfUserId,
+        meState?.stageIndex ?? 0,
+        this.mpSpeakingIds,
+      );
+      this.remotePlayers.update(dt, this.elapsed, this.weatherMgr.waveAmplitude);
+    }
 
     this.npcMgr.update(dt, this.elapsed, this.boat.position);
+    this.floatingLabels.update(this.elapsed, this.boat.position, settings.reduceMotion);
     this.livingWorld.update(dt, this.elapsed, this.timeMgr, this.weatherMgr);
 
+    // 3D Gate & Checkpoint Compass Guide for both Single-Player and Multiplayer Mode B
+    const activeScene = this.lakeEnv.getActiveMapScene();
+    const forwardGate = activeScene?.forwardGate;
+    let guideTarget: { x: number; z: number; isGate: boolean } | null = null;
+    if (this.mpActive && this.mpMode === 'map_circuit' && this.mpSnapshot && meState) {
+      const stg = this.mpSnapshot.stages[meState.stageIndex];
+      if (meState.gateUnlocked && forwardGate) {
+        guideTarget = { x: forwardGate.x, z: forwardGate.z, isGate: true };
+      } else if (stg) {
+        const nextCp = stg.checkpoints.find((_c, idx) => !meState.visitedCheckpoints.includes(idx));
+        if (nextCp) guideTarget = { x: nextCp.x, z: nextCp.z, isGate: false };
+      }
+      this.gateGuide.update(
+        this.elapsed,
+        this.boat.position,
+        guideTarget,
+        forwardGate ? { x: forwardGate.x, z: forwardGate.z, unlocked: meState.gateUnlocked } : null,
+        settings.reduceMotion,
+      );
+    } else if (!this.mpActive) {
+      const save = this.store.getSaveData();
+      const gateUnlocked = this.worldQuestMgr.isGateUnlocked(save);
+      if (gateUnlocked && forwardGate) {
+        guideTarget = { x: forwardGate.x, z: forwardGate.z, isGate: true };
+        if (!this.gateUnlockChimePlayed) {
+          this.gateUnlockChimePlayed = true;
+          this.audio.playCatchSuccess(3);
+        }
+      } else {
+        const nextCp = this.worldQuestMgr.getActiveCheckpoints().find((cp) => !cp.visited);
+        if (nextCp) guideTarget = { x: nextCp.x, z: nextCp.z, isGate: false };
+        else if (this.missionMgr.progress.activeDeliveryZone) {
+          guideTarget = { x: this.missionMgr.progress.activeDeliveryZone.x, z: this.missionMgr.progress.activeDeliveryZone.z, isGate: false };
+        }
+      }
+      this.gateGuide.update(
+        this.elapsed,
+        this.boat.position,
+        guideTarget,
+        forwardGate ? { x: forwardGate.x, z: forwardGate.z, unlocked: gateUnlocked } : null,
+        settings.reduceMotion,
+      );
+    } else {
+      this.gateGuide.update(this.elapsed, this.boat.position, null, null, settings.reduceMotion);
+    }
+
     let slippingWarning = false;
-    if (activePlay) {
+    if (activePlay && !this.mpActive) {
       const stabRes = this.stabilitySys.update(
         dt,
         onboardCount,
@@ -969,6 +1277,18 @@ export class GameEngine {
         }
       } else {
         this.runTimer += dt;
+      }
+    } else if (activePlay && this.mpActive && this.mpMode === 'map_circuit' && this.mpSocket && this.gateCooldown <= 0) {
+      const gateHit = this.lakeEnv.getWaterwayGateTrigger(this.boat.position);
+      if (gateHit && gateHit.direction === 'forward') {
+        const me = this.mpPlayers.find((p) => p.userId === this.mpSelfUserId);
+        if (me?.gateUnlocked) {
+          this.gateCooldown = 1.5;
+          this.mpSocket.send({ type: 'enter_gate' });
+        } else if (this.gateLockedToastCooldown <= 0) {
+          this.gateLockedToastCooldown = 3.2;
+          this.store.pushToast('bonus', STRINGS[settings.language].gateLockedPrompt);
+        }
       }
     }
 
@@ -1101,16 +1421,44 @@ export class GameEngine {
       this.hudSyncTimer -= dt;
       if (this.hudSyncTimer <= 0) {
         this.hudSyncTimer = 0.05;
+        if (this.mpActive && this.mpSnapshot) {
+          const me = this.mpPlayers.find((p) => p.userId === this.mpSelfUserId);
+          const stage = this.mpSnapshot.stages[me?.stageIndex ?? 0];
+          const sNow = Date.now() + this.mpServerOffsetMs;
+          this.store.updateMultiplayerHUD({
+            active: true,
+            mode: this.mpMode,
+            selfUserId: this.mpSelfUserId,
+            stageIndex: me?.stageIndex ?? 0,
+            totalStages: this.mpSnapshot.stages.length,
+            stageDucks: me?.stageDucks ?? 0,
+            stageTargetDucks: stage?.targetDucks ?? 0,
+            gateUnlocked: me?.gateUnlocked ?? false,
+            heldItem: me?.heldItem ?? null,
+            blindedRemainingMs: me ? Math.max(0, me.blindedUntilMs - sNow) : 0,
+            waveRockWarningMs: me ? Math.max(0, me.waveRockTelegraphUntilMs - sNow) : 0,
+            waveRockActiveMs: me ? Math.max(0, me.waveRockUntilMs - sNow) : 0,
+            netJammedRemainingMs: me && !me.usingBackupNet ? Math.max(0, me.netJammedUntilMs - sNow) : 0,
+            usingBackupNet: Boolean(me?.usingBackupNet),
+            reclaimBuffRemainingMs: me ? Math.max(0, me.reclaimBuffUntilMs - sNow) : 0,
+            players: [...this.mpPlayers],
+            remoteMinimap: this.mpPlayers
+              .filter((p) => p.userId !== this.mpSelfUserId && p.stageIndex === (me?.stageIndex ?? 0))
+              .map((p) => ({ x: p.x, z: p.z, displayName: p.displayName })),
+          });
+        }
         this.store.updateHUD({
-          caughtCount: onboardCount,
+          caughtCount: this.mpActive ? (meState?.ducksCaught ?? 0) : onboardCount,
           maxCapacity: this.boat.getCapacity(),
           droppedCount: this.droppedCount,
-          currentRunScore: this.metrics.score,
-          rareCaughtCount: this.metrics.rareCount,
+          currentRunScore: this.mpActive ? (meState?.score ?? 0) : this.metrics.score,
+          rareCaughtCount: this.mpActive ? (meState?.rareDucks ?? 0) : this.metrics.rareCount,
           comboCount: this.metrics.comboCount,
           stability: Math.round(this.stabilitySys.stability),
           stabilityLevel: this.stabilitySys.getLevel(),
-          timerSeconds: Math.ceil(this.runTimer),
+          timerSeconds: this.mpActive && this.mpSnapshot
+            ? Math.max(0, Math.ceil((this.mpSnapshot.endsAtMs - serverNowEst) / 1000))
+            : Math.ceil(this.runTimer),
           mode,
           mapId: mapInfo.id,
           weather: this.weatherMgr.targetWeather,
@@ -1129,13 +1477,20 @@ export class GameEngine {
           slippingWarning,
           cameraView: settings.cameraView,
           nearbyInteractable,
-          activeWorldQuest: { ...this.worldQuestMgr.state },
+          activeWorldQuest: this.mpActive ? null : { ...this.worldQuestMgr.state },
           minimapShops: this.lakeEnv.getMinimapShops(),
-          minimapCheckpoints: this.worldQuestMgr.getActiveCheckpoints().map((cp) => ({
-            x: cp.x,
-            z: cp.z,
-            visited: cp.visited,
-          })),
+          minimapCheckpoints:
+            this.mpActive && this.mpSnapshot && meState
+              ? (this.mpSnapshot.stages[meState.stageIndex]?.checkpoints ?? []).map((cp, idx) => ({
+                  x: cp.x,
+                  z: cp.z,
+                  visited: meState.visitedCheckpoints.includes(idx),
+                }))
+              : this.worldQuestMgr.getActiveCheckpoints().map((cp) => ({
+                  x: cp.x,
+                  z: cp.z,
+                  visited: cp.visited,
+                })),
           minimapGates: this.lakeEnv.getMinimapGates(),
           transitionBanner: this.transitionBanner,
         });
@@ -1145,6 +1500,7 @@ export class GameEngine {
 
   public dispose(): void {
     this.disposed = true;
+    this.cleanupMultiplayerMatch();
     delete (window as unknown as { __DUCK_DEBUG__?: unknown }).__DUCK_DEBUG__;
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('keydown', this.onKeyDown);
@@ -1152,6 +1508,9 @@ export class GameEngine {
     window.removeEventListener('blur', this.onWindowBlur);
     window.removeEventListener('resize', this.onResize);
     this.sceneCtrl.renderer.domElement.removeEventListener('pointerdown', this.onCanvasPointerDown);
+    this.floatingLabels.dispose();
+    this.gateGuide.dispose();
+    this.remotePlayers.dispose();
     this.audio.dispose();
     this.sceneCtrl.dispose();
   }

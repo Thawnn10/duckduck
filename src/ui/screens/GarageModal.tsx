@@ -1,12 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AvatarFrameId,
   BOAT_CATALOG,
   BoatId,
   CosmeticId,
+  FLAG_CATALOG,
+  FlagId,
+  FRAME_CATALOG,
   LAKE_COSMETICS,
   NET_CATALOG,
   NetId,
   SaveData,
+  TRAIL_CATALOG,
+  TrailId,
 } from '../../types/game';
 import { STRINGS } from '../../i18n/strings';
 import { GarageManager } from '../../game/GarageManager';
@@ -23,10 +29,13 @@ interface GarageModalProps {
   onUpgradeBoat: (id: BoatId) => void;
   onBuyOrEquipNet: (id: NetId) => void;
   onBuyOrToggleCosmetic: (id: CosmeticId) => void;
+  onBuyOrEquipTrail: (id: TrailId) => void;
+  onBuyOrEquipFlag: (id: FlagId) => void;
+  onBuyOrEquipFrame: (id: AvatarFrameId) => void;
   onClose: () => void;
 }
 
-type GarageTab = 'boats' | 'nets' | 'flair';
+type GarageTab = 'boats' | 'nets' | 'trails' | 'flair';
 
 const StatBar: React.FC<{ label: string; valueText: string; pct: number; color: string }> = ({
   label,
@@ -61,6 +70,9 @@ export const GarageModal: React.FC<GarageModalProps> = ({
   onUpgradeBoat,
   onBuyOrEquipNet,
   onBuyOrToggleCosmetic,
+  onBuyOrEquipTrail,
+  onBuyOrEquipFlag,
+  onBuyOrEquipFrame,
   onClose,
 }) => {
   const [tab, setTab] = useState<GarageTab>(initialTab);
@@ -95,8 +107,9 @@ export const GarageModal: React.FC<GarageModalProps> = ({
   useEffect(() => {
     if (!garageRef.current) return;
     if (tab === 'nets') garageRef.current.showNet(previewNet);
+    else if (tab === 'trails') garageRef.current.showCosmeticBoat(saveData.equippedBoat, saveData.equippedTrail, saveData.equippedFlag);
     else garageRef.current.showBoat(previewBoat);
-  }, [tab, previewBoat, previewNet]);
+  }, [tab, previewBoat, previewNet, saveData.equippedBoat, saveData.equippedTrail, saveData.equippedFlag]);
 
   const activeBoatInfo = BOAT_CATALOG.find((b) => b.id === previewBoat) ?? BOAT_CATALOG[0];
   const boatLv = saveData.boatUpgrades[previewBoat] ?? 1;
@@ -162,11 +175,12 @@ export const GarageModal: React.FC<GarageModalProps> = ({
         </div>
 
         {/* Category Tabs */}
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flexShrink: 0 }}>
           {(
             [
               ['boats', s.boatsTab],
               ['nets', s.netsTab],
+              ['trails', s.trailsTab],
               ['flair', s.flairTab],
             ] as [GarageTab, string][]
           ).map(([id, label]) => {
@@ -178,15 +192,17 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                 onClick={() => setTab(id)}
                 style={{
                   flex: 1,
-                  padding: '8px 10px',
+                  flexShrink: 0,
+                  padding: shortScreen ? '5px 8px' : '7px 8px',
                   borderRadius: 12,
                   border: `2px solid ${active ? '#0284c7' : '#d6be92'}`,
                   background: active ? 'linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)' : '#ffffff',
                   color: active ? '#ffffff' : '#5c3317',
                   fontFamily: 'var(--font-display)',
                   fontWeight: 700,
-                  fontSize: 14,
+                  fontSize: shortScreen ? 12 : 13,
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {label}
@@ -195,7 +211,12 @@ export const GarageModal: React.FC<GarageModalProps> = ({
           })}
         </div>
 
-        {tab !== 'flair' ? (
+        <div style={{ fontSize: 11, fontWeight: 800, color: '#0369a1', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, flexShrink: 0 }}>
+          <span>🏷️ {tab === 'trails' || tab === 'flair' ? s.cosmeticTag : s.gameplayTag}</span>
+          <span>⚖️ {s.fairPlayNote}</span>
+        </div>
+
+        {tab === 'boats' || tab === 'nets' ? (
           <div
             style={{
               flex: 1,
@@ -593,6 +614,64 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                     );
                   })}
             </div>
+          </div>
+        ) : tab === 'trails' ? (
+          <div className="lake-scroll" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ fontWeight: 800, fontSize: 13, color: '#5c3317' }}>✨ {s.trailsTab}</div>
+            {TRAIL_CATALOG.map((tr) => {
+              const owned = saveData.unlockedTrails.includes(tr.id);
+              const eq = saveData.equippedTrail === tr.id;
+              return (
+                <div key={tr.id} className="lake-card" style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ width: 26, height: 26, borderRadius: '50%', background: tr.color, border: '2px solid #5c3317', flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5 }}>
+                        {tr.name[lang]} <span style={{ fontSize: 10.5, color: '#0369a1' }}>[{tr.rarity.toUpperCase()}]</span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: '#6b4e32' }}>{tr.desc[lang]}</div>
+                    </div>
+                  </div>
+                  <GlossyButton color={eq ? 'green' : owned ? 'blue' : 'yellow'} label={eq ? s.equipped : owned ? s.equip : `${s.buy} (${tr.cost})`} width={128} height={36} fontSize={12} disabled={eq || (!owned && saveData.coins < tr.cost)} onClick={() => onBuyOrEquipTrail(tr.id)} />
+                </div>
+              );
+            })}
+
+            {FLAG_CATALOG.map((fl) => {
+              const owned = saveData.unlockedFlags.includes(fl.id);
+              const eq = saveData.equippedFlag === fl.id;
+              return (
+                <div key={fl.id} className="lake-card" style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ width: 26, height: 18, borderRadius: 4, background: fl.color, border: '2px solid #5c3317', flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5 }}>
+                        🚩 {fl.name[lang]} <span style={{ fontSize: 10.5, color: '#0369a1' }}>[{fl.rarity.toUpperCase()}]</span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: '#6b4e32' }}>{fl.desc[lang]}</div>
+                    </div>
+                  </div>
+                  <GlossyButton color={eq ? 'green' : owned ? 'blue' : 'yellow'} label={eq ? s.equipped : owned ? s.equip : `${s.buy} (${fl.cost})`} width={128} height={36} fontSize={12} disabled={eq || (!owned && saveData.coins < fl.cost)} onClick={() => onBuyOrEquipFlag(fl.id)} />
+                </div>
+              );
+            })}
+
+            <div style={{ fontWeight: 800, fontSize: 13, color: '#5c3317', marginTop: 4 }}>🖼️ {s.framesTab}</div>
+            {FRAME_CATALOG.map((fr) => {
+              const owned = saveData.unlockedFrames.includes(fr.id);
+              const eq = saveData.avatarFrame === fr.id;
+              return (
+                <div key={fr.id} className="lake-card" style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ width: 26, height: 26, borderRadius: '50%', border: `4px solid ${fr.borderColor}`, background: '#dff3ff', flexShrink: 0 }} />
+                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5 }}>
+                      {fr.name[lang]} <span style={{ fontSize: 10.5, color: '#0369a1' }}>[{fr.rarity.toUpperCase()}]</span>
+                    </div>
+                  </div>
+                  <GlossyButton color={eq ? 'green' : owned ? 'blue' : 'yellow'} label={eq ? s.equipped : owned ? s.equip : `${s.buy} (${fr.cost})`} width={128} height={36} fontSize={12} disabled={eq || (!owned && saveData.coins < fr.cost)} onClick={() => onBuyOrEquipFrame(fr.id)} />
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="lake-scroll" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>

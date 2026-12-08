@@ -284,6 +284,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               value={settings.showJoystickOnDesktop}
               onToggle={() => onUpdate({ showJoystickOnDesktop: !settings.showJoystickOnDesktop })}
             />
+            <ToggleRow
+              label={s.reduceMotionLabel}
+              value={settings.reduceMotion}
+              onToggle={() => onUpdate({ reduceMotion: !settings.reduceMotion })}
+            />
+            <ToggleRow
+              label={s.reduceFlashLabel}
+              value={settings.reduceFlash}
+              onToggle={() => onUpdate({ reduceFlash: !settings.reduceFlash })}
+            />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, fontSize: 13.5 }}>
               <span>{s.languageLabel}</span>
               <div style={{ display: 'flex', gap: 6 }}>

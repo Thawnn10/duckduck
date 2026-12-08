@@ -262,6 +262,10 @@ export const DUCK_SPECIES_ORDER: DuckSpeciesId[] = [
 export type BoatId = 'classic' | 'fishing' | 'reinforced' | 'catamaran' | 'collector';
 export type NetId = 'basic' | 'wide' | 'deep_basket' | 'long_reach' | 'double_hoop' | 'golden';
 export type CosmeticId = 'sailor_flair' | 'shades_flair' | 'scarf_flair';
+export type TrailId = 'none' | 'aqua_foam' | 'sakura_petals' | 'golden_spark';
+export type FlagId = 'none' | 'duck_pennant' | 'pirate_gold' | 'emerald_wave';
+export type AvatarFrameId = 'wood_classic' | 'aqua_pearl' | 'golden_crown' | 'storm_neon';
+export type ShopRarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export interface BoatInfo {
   id: BoatId;
@@ -728,53 +732,239 @@ export type AchievementId =
   | 'big_haul'
   | 'safe_sailor'
   | 'collector_5'
-  | 'world_explorer';
+  | 'world_explorer'
+  | 'mp_first_match'
+  | 'mp_first_win'
+  | 'mp_circuit_finisher'
+  | 'mp_catch_50'
+  | 'mp_friendly_crew'
+  | 'mp_fair_counter';
+
+export type AchievementCategory = 'basic' | 'collection' | 'explore' | 'multiplayer';
 
 export interface AchievementInfo {
   id: AchievementId;
+  category: AchievementCategory;
+  target: number;
   title: { vi: string; en: string };
   desc: { vi: string; en: string };
   rewardCoins: number;
+  rewardXp: number;
 }
 
 export const ACHIEVEMENTS: Record<AchievementId, AchievementInfo> = {
   first_catch: {
     id: 'first_catch',
+    category: 'basic',
+    target: 1,
     title: { vi: 'Chuyến Ra Khơi Đầu Tiên', en: 'First Catch Aboard' },
     desc: { vi: 'Bắt thành công chú vịt đầu tiên lên thuyền!', en: 'Scoop your very first duck into the boat!' },
     rewardCoins: 20,
+    rewardXp: 30,
   },
   royal_hunter: {
     id: 'royal_hunter',
+    category: 'collection',
+    target: 1,
     title: { vi: 'Thợ Săn Hoàng Gia', en: 'Royal Duck Hunter' },
     desc: { vi: 'Bắt được chú Vịt Hoàng Gia đội vương miện hiếm!', en: 'Catch a rare golden-crowned Royal Duck!' },
     rewardCoins: 60,
+    rewardXp: 70,
   },
   big_haul: {
     id: 'big_haul',
+    category: 'basic',
+    target: 15,
     title: { vi: 'Đầy Khoang Chiến Lợi Phẩm', en: 'Brimming Boatload' },
     desc: { vi: 'Đưa từ 15 chú vịt trở lên về bến an toàn trong 1 lượt.', en: 'Dock safely with 15 or more ducks in a single run.' },
     rewardCoins: 90,
+    rewardXp: 100,
   },
   safe_sailor: {
     id: 'safe_sailor',
+    category: 'basic',
+    target: 6,
     title: { vi: 'Thuyền Trưởng Vững Tay Lái', en: 'Steady Captain' },
     desc: { vi: 'Cập bến từ 6 vịt trở lên mà không làm rơi chú nào.', en: 'Dock 6+ ducks without dropping a single one.' },
     rewardCoins: 50,
+    rewardXp: 60,
   },
   collector_5: {
     id: 'collector_5',
+    category: 'collection',
+    target: 5,
     title: { vi: 'Nhà Sưu Tầm Hồ Xanh', en: 'Lake Collector' },
     desc: { vi: 'Khám phá ít nhất 5 loài vịt khác nhau trong Bộ Sưu Tập.', en: 'Discover at least 5 distinct duck species.' },
     rewardCoins: 70,
+    rewardXp: 80,
   },
   world_explorer: {
     id: 'world_explorer',
+    category: 'explore',
+    target: 3,
     title: { vi: 'Nhà Thám Hiểm 8 Vùng Hồ', en: 'Lake Explorer' },
     desc: { vi: 'Mở khóa ít nhất 3 bản đồ hồ nước khác nhau.', en: 'Unlock at least 3 distinct lake maps.' },
     rewardCoins: 100,
+    rewardXp: 110,
+  },
+  mp_first_match: {
+    id: 'mp_first_match',
+    category: 'multiplayer',
+    target: 1,
+    title: { vi: 'Ra Khơi Đồng Đội', en: 'First Online Regatta' },
+    desc: { vi: 'Hoàn thành trận đấu Multiplayer (2–4 người) đầu tiên.', en: 'Complete your first Multiplayer match (2–4 players).' },
+    rewardCoins: 50,
+    rewardXp: 60,
+  },
+  mp_first_win: {
+    id: 'mp_first_win',
+    category: 'multiplayer',
+    target: 1,
+    title: { vi: 'Quán Quân Hồ Vịt', en: 'Lake Champion' },
+    desc: { vi: 'Giành Hạng 1 trong một trận đấu Multiplayer.', en: 'Win 1st place in a Multiplayer match.' },
+    rewardCoins: 110,
+    rewardXp: 120,
+  },
+  mp_circuit_finisher: {
+    id: 'mp_circuit_finisher',
+    category: 'multiplayer',
+    target: 1,
+    title: { vi: 'Chinh Phục Đường Thủy', en: 'Waterway Finisher' },
+    desc: { vi: 'Hoàn thành cả 3 chặng ở chế độ Vượt Map & Bắt Vịt.', en: 'Finish all 3 stages in Map Circuit mode.' },
+    rewardCoins: 100,
+    rewardXp: 115,
+  },
+  mp_catch_50: {
+    id: 'mp_catch_50',
+    category: 'multiplayer',
+    target: 50,
+    title: { vi: 'Tay Vợt Cừ Khôi', en: 'Ace Net Scoper' },
+    desc: { vi: 'Bắt tích lũy 50 chú vịt trong các trận đấu Online.', en: 'Catch 50 ducks across Online Multiplayer matches.' },
+    rewardCoins: 120,
+    rewardXp: 140,
+  },
+  mp_friendly_crew: {
+    id: 'mp_friendly_crew',
+    category: 'multiplayer',
+    target: 3,
+    title: { vi: 'Thuyền Đoàn Gắn Kết', en: 'Friendly Fleet' },
+    desc: { vi: 'Kết bạn với ít nhất 3 người chơi trong Duck Catcher.', en: 'Add at least 3 friends in Duck Catcher.' },
+    rewardCoins: 65,
+    rewardXp: 75,
+  },
+  mp_fair_counter: {
+    id: 'mp_fair_counter',
+    category: 'multiplayer',
+    target: 3,
+    title: { vi: 'Phản Đòn Chuẩn Xác', en: 'Cool Under Pressure' },
+    desc: { vi: 'Chủ động dùng Vợt Dự Phòng hoặc giảm tốc giữ vịt khi bị nhiễu.', en: 'Counter disruptor items cleanly with Backup Net or braking.' },
+    rewardCoins: 80,
+    rewardXp: 90,
   },
 };
+
+export interface TrailInfo {
+  id: TrailId;
+  rarity: ShopRarity;
+  cost: number;
+  color: string;
+  name: { vi: string; en: string };
+  desc: { vi: string; en: string };
+}
+
+export const TRAIL_CATALOG: TrailInfo[] = [
+  {
+    id: 'none',
+    rarity: 'common',
+    cost: 0,
+    color: '#bae6fd',
+    name: { vi: 'Sóng Nước Tự Nhiên', en: 'Natural Wake' },
+    desc: { vi: 'Bọt sóng trắng cổ điển phía sau đuôi thuyền.', en: 'Clean white water foam behind your stern.' },
+  },
+  {
+    id: 'aqua_foam',
+    rarity: 'rare',
+    cost: 160,
+    color: '#38bdf8',
+    name: { vi: 'Sóng Ngọc Lam', en: 'Aqua Prism Wake' },
+    desc: { vi: 'Vệt bọt xanh ngọc phát sáng nhẹ trên mặt nước (Cosmetic).', en: 'Luminous turquoise water wake particles (Cosmetic).' },
+  },
+  {
+    id: 'sakura_petals',
+    rarity: 'epic',
+    cost: 280,
+    color: '#f9a8d4',
+    name: { vi: 'Cánh Hoa Anh Đào', en: 'Sakura Petal Wake' },
+    desc: { vi: 'Cánh hoa hồng lướt theo vệt sóng sau thuyền (Cosmetic).', en: 'Drifting blossom petals trailing your boat (Cosmetic).' },
+  },
+  {
+    id: 'golden_spark',
+    rarity: 'legendary',
+    cost: 420,
+    color: '#facc15',
+    name: { vi: 'Ánh Vàng Hoàng Gia', en: 'Royal Gold Wake' },
+    desc: { vi: 'Hạt ánh kim lấp lánh rực rỡ khi chèo thuyền (Cosmetic).', en: 'Golden shimmer trail across the waves (Cosmetic).' },
+  },
+];
+
+export interface FlagInfo {
+  id: FlagId;
+  rarity: ShopRarity;
+  cost: number;
+  color: string;
+  name: { vi: string; en: string };
+  desc: { vi: string; en: string };
+}
+
+export const FLAG_CATALOG: FlagInfo[] = [
+  {
+    id: 'none',
+    rarity: 'common',
+    cost: 0,
+    color: '#cbd5e1',
+    name: { vi: 'Không Treo Cờ', en: 'No Stern Flag' },
+    desc: { vi: 'Giữ mạn lái gọn nhẹ tối giản.', en: 'Keep the stern deck clean and minimal.' },
+  },
+  {
+    id: 'duck_pennant',
+    rarity: 'rare',
+    cost: 140,
+    color: '#fbbf24',
+    name: { vi: 'Cờ Đuôi Nheo Vịt Vàng', en: 'Duckling Pennant' },
+    desc: { vi: 'Cờ vàng tươi bay phấp phới sau lái (Cosmetic).', en: 'Sunny yellow pennant fluttering at the stern (Cosmetic).' },
+  },
+  {
+    id: 'emerald_wave',
+    rarity: 'epic',
+    cost: 240,
+    color: '#10b981',
+    name: { vi: 'Cờ Sóng Xanh Biển', en: 'Emerald Wave Banner' },
+    desc: { vi: 'Cờ ngọc lục bảo của những nhà thám hiểm hồ (Cosmetic).', en: 'Emerald explorer banner for lake navigators (Cosmetic).' },
+  },
+  {
+    id: 'pirate_gold',
+    rarity: 'legendary',
+    cost: 380,
+    color: '#ef4444',
+    name: { vi: 'Cờ Vua Bắt Vịt', en: 'Royal Catcher Standard' },
+    desc: { vi: 'Cờ đỏ viền vàng uy nghiêm trên mọi vùng hồ (Cosmetic).', en: 'Crimson & gold royal standard (Cosmetic).' },
+  },
+];
+
+export interface AvatarFrameInfo {
+  id: AvatarFrameId;
+  rarity: ShopRarity;
+  cost: number;
+  borderColor: string;
+  name: { vi: string; en: string };
+}
+
+export const FRAME_CATALOG: AvatarFrameInfo[] = [
+  { id: 'wood_classic', rarity: 'common', cost: 0, borderColor: '#b4692c', name: { vi: 'Khung Gỗ Hồ Xanh', en: 'Classic Wood Frame' } },
+  { id: 'aqua_pearl', rarity: 'rare', cost: 150, borderColor: '#38bdf8', name: { vi: 'Khung Ngọc Biển', en: 'Aqua Pearl Frame' } },
+  { id: 'golden_crown', rarity: 'epic', cost: 300, borderColor: '#facc15', name: { vi: 'Khung Hoàng Gia', en: 'Royal Gold Frame' } },
+  { id: 'storm_neon', rarity: 'legendary', cost: 450, borderColor: '#a855f7', name: { vi: 'Khung Bão Tố', en: 'Storm Crest Frame' } },
+];
 
 export type UILayoutMode = 'auto' | 'pc' | 'mobile';
 
@@ -795,6 +985,8 @@ export interface GameSettings {
   showJoystickOnDesktop: boolean;
   uiLayout: UILayoutMode;
   language: Language;
+  reduceMotion: boolean;
+  reduceFlash: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -922,6 +1114,7 @@ export const WORLD_QUESTS: Record<MapId, WorldQuestDef> = {
 };
 
 export interface SaveData {
+  saveVersion: number;
   coins: number;
   highScore: number;
   bestDocked: number;
@@ -940,6 +1133,13 @@ export interface SaveData {
   unlockedCosmetics: CosmeticId[];
   unlockedAchievements: AchievementId[];
   enabledCosmetics: CosmeticId[];
+  unlockedTrails: TrailId[];
+  equippedTrail: TrailId;
+  unlockedFlags: FlagId[];
+  equippedFlag: FlagId;
+  unlockedFrames: AvatarFrameId[];
+  avatarId: string;
+  avatarFrame: AvatarFrameId;
   collectionCounts: Record<DuckSpeciesId, number>;
   mapBestScores: Partial<Record<MapId, number>>;
   completedDailyDate: string;
@@ -950,6 +1150,8 @@ export interface SaveData {
   unlockedGates: MapId[];
   totalDucksSold: number;
   saleHistory: DuckSaleRecord[];
+  linkedUserId?: string;
+  lastCloudSyncAt?: string;
   settings: GameSettings;
 }
 

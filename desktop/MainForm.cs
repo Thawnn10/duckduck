@@ -147,6 +147,23 @@ public sealed class MainForm : Form
                 CoreWebView2HostResourceAccessKind.Allow
             );
 
+            core.PermissionRequested += (_, args) =>
+            {
+                if (args.PermissionKind == CoreWebView2PermissionKind.Microphone
+                    && args.Uri.StartsWith("https://duckcatcher.local", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.State = CoreWebView2PermissionState.Allow;
+                }
+            };
+
+            core.NavigationStarting += (_, args) =>
+            {
+                if (!args.Uri.StartsWith("https://duckcatcher.local/", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.Cancel = true;
+                }
+            };
+
             webView.Source = new Uri("https://duckcatcher.local/index.html");
         }
         catch (WebView2RuntimeNotFoundException)

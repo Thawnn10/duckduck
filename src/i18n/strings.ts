@@ -153,6 +153,132 @@ export interface UIStrings {
   openShopBtn: string;
   openMarketBtn: string;
   farewellBtn: string;
+  // Online, Auth, Profile, Friends, Lobby, Multiplayer, Voice/Chat, Achievements, Dailies
+  onlinePlayBtn: string;
+  soloPlayBtn: string;
+  accountBtn: string;
+  signInBtn: string;
+  signUpBtn: string;
+  recoverBtn: string;
+  signOutBtn: string;
+  guestLabel: string;
+  offlineModeBanner: string;
+  emailLabel: string;
+  passwordLabel: string;
+  confirmPasswordLabel: string;
+  usernameLabel: string;
+  displayNameLabel: string;
+  otpCodeLabel: string;
+  useOtpMode: string;
+  usePasswordMode: string;
+  sendOtpBtn: string;
+  verifyOtpBtn: string;
+  recoverHint: string;
+  recoverSentGeneric: string;
+  newPasswordLabel: string;
+  changePasswordBtn: string;
+  deleteAccountBtn: string;
+  deleteAccountConfirm: string;
+  saveMergeTitle: string;
+  saveMergeDesc: string;
+  mergeAndSyncBtn: string;
+  keepCloudBtn: string;
+  localProgressLabel: string;
+  cloudProgressLabel: string;
+  profileTitle: string;
+  friendCodeLabel: string;
+  copyCodeBtn: string;
+  copiedToast: string;
+  levelLabel: string;
+  matchesPlayedLabel: string;
+  winsLabel: string;
+  lossesLabel: string;
+  recentMatchesTitle: string;
+  privacyTitle: string;
+  privacyShowOnline: string;
+  privacyAllowFriendReq: string;
+  privacyAllowChat: string;
+  privacyAllowVoice: string;
+  privacyPublicBoard: string;
+  friendsTitle: string;
+  friendsTab: string;
+  requestsTab: string;
+  blockedTab: string;
+  searchFriendPlaceholder: string;
+  addFriendBtn: string;
+  inviteToRoomBtn: string;
+  acceptBtn: string;
+  declineBtn: string;
+  cancelBtn: string;
+  unfriendBtn: string;
+  blockBtn: string;
+  unblockBtn: string;
+  reportBtn: string;
+  reportTitle: string;
+  reportSubmitBtn: string;
+  lobbyTitle: string;
+  createRoomBtn: string;
+  joinRoomBtn: string;
+  roomCodePlaceholder: string;
+  roomCodeLabel: string;
+  modeATitle: string;
+  modeADesc: string;
+  modeBTitle: string;
+  modeBDesc: string;
+  privacyPrivate: string;
+  privacyFriendsOnly: string;
+  readyBtn: string;
+  unreadyBtn: string;
+  startMatchBtn: string;
+  leaveRoomBtn: string;
+  kickBtn: string;
+  hostLabel: string;
+  countdownTitle: string;
+  itemOddsBtn: string;
+  itemOddsTitle: string;
+  itemBlindName: string;
+  itemBlindDesc: string;
+  itemWaveName: string;
+  itemWaveDesc: string;
+  itemSnatchName: string;
+  itemSnatchDesc: string;
+  itemJamName: string;
+  itemJamDesc: string;
+  backupNetBtn: string;
+  backupNetActive: string;
+  reclaimBuffLabel: string;
+  useItemBtn: string;
+  chatTitle: string;
+  chatPlaceholder: string;
+  voiceMicOn: string;
+  voiceMicOff: string;
+  voiceDeafen: string;
+  voiceJoin: string;
+  voiceLeave: string;
+  achievementsTitle: string;
+  claimRewardBtn: string;
+  claimedBadge: string;
+  lockedBadge: string;
+  dailiesTitle: string;
+  streakLabel: string;
+  resetsInUtc: string;
+  scopeWeekly: string;
+  scopeSeason: string;
+  scopeAllTime: string;
+  scopeFriends: string;
+  scopeLocal: string;
+  trailsTab: string;
+  framesTab: string;
+  cosmeticTag: string;
+  gameplayTag: string;
+  fairPlayNote: string;
+  reduceMotionLabel: string;
+  reduceFlashLabel: string;
+  rematchBtn: string;
+  backToLobbyBtn: string;
+  stageLabel: string;
+  gateGuideFollow: string;
+  tieBadge: string;
 }
 
 export const STRINGS: Record<Language, UIStrings> = {
@@ -323,6 +449,131 @@ export const STRINGS: Record<Language, UIStrings> = {
     openShopBtn: 'Xem cửa hàng 3D',
     openMarketBtn: 'Mở quầy thu mua',
     farewellBtn: 'Để lần sau',
+    onlinePlayBtn: 'Đua Online 2–4P',
+    soloPlayBtn: 'Chơi Đơn',
+    accountBtn: 'Tài Khoản',
+    signInBtn: 'Đăng Nhập',
+    signUpBtn: 'Tạo Tài Khoản',
+    recoverBtn: 'Khôi Phục Tài Khoản',
+    signOutBtn: 'Đăng Xuất',
+    guestLabel: 'Chế độ Khách (Offline)',
+    offlineModeBanner: 'Chưa kết nối máy chủ Online — Chơi đơn Offline hoạt động bình thường.',
+    emailLabel: 'Email',
+    passwordLabel: 'Mật khẩu',
+    confirmPasswordLabel: 'Xác nhận mật khẩu',
+    usernameLabel: 'Tên người dùng (@username)',
+    displayNameLabel: 'Tên hiển thị',
+    otpCodeLabel: 'Mã OTP 6 số',
+    useOtpMode: 'Đăng nhập bằng OTP Email',
+    usePasswordMode: 'Dùng Email + Mật khẩu',
+    sendOtpBtn: 'Gửi Mã OTP',
+    verifyOtpBtn: 'Xác Minh OTP',
+    recoverHint: 'Nhập Email hoặc @username đã đăng ký để nhận mã đặt lại mật khẩu.',
+    recoverSentGeneric: 'Nếu tài khoản hợp lệ tồn tại, hướng dẫn/OTP khôi phục đã được gửi tới email đã đăng ký.',
+    newPasswordLabel: 'Mật khẩu mới (>= 8 ký tự)',
+    changePasswordBtn: 'Đổi Mật Khẩu',
+    deleteAccountBtn: 'Xóa Tài Khoản',
+    deleteAccountConfirm: 'Nhập DELETE để xác nhận xóa vĩnh viễn tài khoản và dữ liệu cá nhân:',
+    saveMergeTitle: 'HỢP NHẤT TIẾN TRÌNH OFFLINE & CLOUD',
+    saveMergeDesc: 'Phát hiện tiến trình chơi cục bộ chưa đồng bộ. Chọn cách hợp nhất an toàn:',
+    mergeAndSyncBtn: 'Hợp Nhất & Đồng Bộ',
+    keepCloudBtn: 'Giữ Dữ Liệu Cloud',
+    localProgressLabel: 'Dữ liệu Cục bộ',
+    cloudProgressLabel: 'Dữ liệu Cloud',
+    profileTitle: 'HỒ SƠ THUYỀN TRƯỞNG',
+    friendCodeLabel: 'Mã kết bạn',
+    copyCodeBtn: 'Sao chép',
+    copiedToast: 'Đã sao chép!',
+    levelLabel: 'Cấp',
+    matchesPlayedLabel: 'Tổng trận',
+    winsLabel: 'Thắng',
+    lossesLabel: 'Thua',
+    recentMatchesTitle: 'Lịch sử trận gần đây',
+    privacyTitle: 'Quyền riêng tư & An toàn',
+    privacyShowOnline: 'Hiện trạng thái Online',
+    privacyAllowFriendReq: 'Nhận lời mời kết bạn',
+    privacyAllowChat: 'Cho phép chat trong phòng',
+    privacyAllowVoice: 'Cho phép Voice Chat',
+    privacyPublicBoard: 'Hiện trên BXH công khai',
+    friendsTitle: 'BẠN BÈ & LỜI MỜI',
+    friendsTab: 'Bạn Bè',
+    requestsTab: 'Lời Mời',
+    blockedTab: 'Đã Chặn',
+    searchFriendPlaceholder: 'Tìm @username hoặc mã DC-...',
+    addFriendBtn: 'Kết Bạn',
+    inviteToRoomBtn: 'Mời Vào Phòng',
+    acceptBtn: 'Chấp Nhận',
+    declineBtn: 'Từ Chối',
+    cancelBtn: 'Hủy',
+    unfriendBtn: 'Bỏ Bạn',
+    blockBtn: 'Chặn',
+    unblockBtn: 'Bỏ Chặn',
+    reportBtn: 'Báo Cáo',
+    reportTitle: 'Báo Cáo Người Chơi',
+    reportSubmitBtn: 'Gửi Báo Cáo',
+    lobbyTitle: 'PHÒNG ĐUA MULTIPLAYER (2–4P)',
+    createRoomBtn: 'Tạo Phòng Mới',
+    joinRoomBtn: 'Vào Phòng',
+    roomCodePlaceholder: 'Nhập mã 6 ký tự',
+    roomCodeLabel: 'Mã phòng',
+    modeATitle: 'Mode A — Đua Bắt Vịt Trong Hồ',
+    modeADesc: 'Đàn vịt đồng bộ từ server, thi đấu 120s tính điểm & combo công bằng.',
+    modeBTitle: 'Mode B — Vượt Map & Bắt Vịt',
+    modeBDesc: 'Chinh phục 3 chặng hồ + checkpoint + cổng thủy lộ theo độ khó tăng dần!',
+    privacyPrivate: 'Phòng Riêng (Mã)',
+    privacyFriendsOnly: 'Chỉ Bạn Bè',
+    readyBtn: 'Sẵn Sàng',
+    unreadyBtn: 'Hủy Sẵn Sàng',
+    startMatchBtn: 'Bắt Đầu Trận',
+    leaveRoomBtn: 'Rời Phòng',
+    kickBtn: 'Mời Ra',
+    hostLabel: 'Chủ phòng',
+    countdownTitle: 'TRẬN ĐẤU BẮT ĐẦU SAU',
+    itemOddsBtn: 'Tỉ lệ Vật Phẩm',
+    itemOddsTitle: 'VẬT PHẨM GÂY NHIỄU CÔNG BẰNG',
+    itemBlindName: 'Sương Mù (32%)',
+    itemBlindDesc: 'Che mờ tầm nhìn đối thủ tối đa 2 giây (giảm sáng khi bật Giảm Flash).',
+    itemWaveName: 'Sóng Lắc Thuyền (30%)',
+    itemWaveDesc: 'Cảnh báo 0.8s rồi tạo sóng lắc; giảm tốc giúp giảm tỉ lệ rơi tối đa 1 vịt từ 40% xuống 10%.',
+    itemSnatchName: 'Trộm Vịt (23%)',
+    itemSnatchDesc: 'Lấy tối đa 1 vịt (không nhắm người cuối bảng); nạn nhân nhận Buff +15% tốc độ & +5 điểm trong 6s.',
+    itemJamName: 'Khóa Vợt Ngắn (15%)',
+    itemJamDesc: 'Khóa vợt chính 3s — bấm nút Vợt Dự Phòng Miễn Phí để vung ngay lập tức!',
+    backupNetBtn: 'VỢT DỰ PHÒNG FREE',
+    backupNetActive: 'Đang dùng Vợt Dự Phòng!',
+    reclaimBuffLabel: 'Buff Phản Đòn (+15% Tốc, +5đ)',
+    useItemBtn: 'Dùng Vật Phẩm (Q)',
+    chatTitle: 'Trò Chuyện',
+    chatPlaceholder: 'Nhắn tin trong phòng...',
+    voiceMicOn: 'Mic Bật',
+    voiceMicOff: 'Mic Tắt',
+    voiceDeafen: 'Tắt Loa',
+    voiceJoin: 'Vào Voice',
+    voiceLeave: 'Rời Voice',
+    achievementsTitle: 'THÀNH TÍCH THUYỀN TRƯỞNG',
+    claimRewardBtn: 'Nhận Thưởng',
+    claimedBadge: 'Đã Nhận',
+    lockedBadge: 'Chưa Mở',
+    dailiesTitle: 'NHIỆM VỤ HẰNG NGÀY (UTC)',
+    streakLabel: 'Chuỗi ngày',
+    resetsInUtc: 'Làm mới sau',
+    scopeWeekly: 'Tuần',
+    scopeSeason: 'Mùa',
+    scopeAllTime: 'Tổng',
+    scopeFriends: 'Bạn Bè',
+    scopeLocal: 'Cục Bộ',
+    trailsTab: 'Đuôi & Cờ',
+    framesTab: 'Avatar & Khung',
+    cosmeticTag: 'Trang Trí',
+    gameplayTag: 'Thông Số',
+    fairPlayNote: 'Multiplayer tự động cân bằng chỉ số thuyền & vợt để đảm bảo công bằng.',
+    reduceMotionLabel: 'Giảm chuyển động UI',
+    reduceFlashLabel: 'Giảm nhấp nháy & hiệu ứng Mù',
+    rematchBtn: 'Đấu Lại (Lobby)',
+    backToLobbyBtn: 'Về Phòng Chờ',
+    stageLabel: 'Chặng',
+    gateGuideFollow: 'Đi theo mũi tên tới Cổng Thủy Lộ!',
+    tieBadge: 'Hòa Điểm',
   },
   en: {
     gameSubtitle: 'DUCK CATCHER – LAKE EXPEDITION',
@@ -491,6 +742,131 @@ export const STRINGS: Record<Language, UIStrings> = {
     openShopBtn: 'Browse 3D Shop',
     openMarketBtn: 'Open Duck Counter',
     farewellBtn: 'Maybe later',
+    onlinePlayBtn: 'Online Race 2–4P',
+    soloPlayBtn: 'Solo Play',
+    accountBtn: 'Account',
+    signInBtn: 'Sign In',
+    signUpBtn: 'Create Account',
+    recoverBtn: 'Recover Account',
+    signOutBtn: 'Sign Out',
+    guestLabel: 'Guest Mode (Offline)',
+    offlineModeBanner: 'Online server not configured — Offline Solo mode works normally.',
+    emailLabel: 'Email',
+    passwordLabel: 'Password',
+    confirmPasswordLabel: 'Confirm Password',
+    usernameLabel: 'Username (@username)',
+    displayNameLabel: 'Display Name',
+    otpCodeLabel: '6-Digit Email OTP',
+    useOtpMode: 'Sign in with Email OTP',
+    usePasswordMode: 'Use Email + Password',
+    sendOtpBtn: 'Send OTP Code',
+    verifyOtpBtn: 'Verify OTP',
+    recoverHint: 'Enter your registered Email or @username to receive a recovery code.',
+    recoverSentGeneric: 'If a matching account exists, recovery instructions/OTP have been sent to its registered email.',
+    newPasswordLabel: 'New Password (>= 8 chars)',
+    changePasswordBtn: 'Change Password',
+    deleteAccountBtn: 'Delete Account',
+    deleteAccountConfirm: 'Type DELETE to permanently delete your account and personal data:',
+    saveMergeTitle: 'MERGE OFFLINE & CLOUD PROGRESS',
+    saveMergeDesc: 'Unsynced local progress detected. Choose how to merge safely:',
+    mergeAndSyncBtn: 'Merge & Sync',
+    keepCloudBtn: 'Keep Cloud Data',
+    localProgressLabel: 'Local Save',
+    cloudProgressLabel: 'Cloud Save',
+    profileTitle: 'CAPTAIN PROFILE',
+    friendCodeLabel: 'Friend Code',
+    copyCodeBtn: 'Copy',
+    copiedToast: 'Copied!',
+    levelLabel: 'Lv',
+    matchesPlayedLabel: 'Matches',
+    winsLabel: 'Wins',
+    lossesLabel: 'Losses',
+    recentMatchesTitle: 'Recent Matches',
+    privacyTitle: 'Privacy & Safety',
+    privacyShowOnline: 'Show Online Status',
+    privacyAllowFriendReq: 'Allow Friend Requests',
+    privacyAllowChat: 'Allow Room Text Chat',
+    privacyAllowVoice: 'Allow Room Voice Chat',
+    privacyPublicBoard: 'Show on Public Leaderboard',
+    friendsTitle: 'FRIENDS & INVITES',
+    friendsTab: 'Friends',
+    requestsTab: 'Requests',
+    blockedTab: 'Blocked',
+    searchFriendPlaceholder: 'Search @username or DC-...',
+    addFriendBtn: 'Add Friend',
+    inviteToRoomBtn: 'Invite',
+    acceptBtn: 'Accept',
+    declineBtn: 'Decline',
+    cancelBtn: 'Cancel',
+    unfriendBtn: 'Remove',
+    blockBtn: 'Block',
+    unblockBtn: 'Unblock',
+    reportBtn: 'Report',
+    reportTitle: 'Report Player',
+    reportSubmitBtn: 'Submit Report',
+    lobbyTitle: 'MULTIPLAYER LOBBY (2–4P)',
+    createRoomBtn: 'Create Room',
+    joinRoomBtn: 'Join Room',
+    roomCodePlaceholder: '6-char code',
+    roomCodeLabel: 'Room Code',
+    modeATitle: 'Mode A — Lake Duck Race',
+    modeADesc: 'Server-seeded shared duck flock, 120s fair competitive scoring.',
+    modeBTitle: 'Mode B — Map Circuit & Duck Hunt',
+    modeBDesc: 'Race across 3 lake stages, checkpoints & waterway gates with escalating mechanics!',
+    privacyPrivate: 'Private (Code)',
+    privacyFriendsOnly: 'Friends Only',
+    readyBtn: 'Ready',
+    unreadyBtn: 'Unready',
+    startMatchBtn: 'Start Match',
+    leaveRoomBtn: 'Leave',
+    kickBtn: 'Kick',
+    hostLabel: 'Host',
+    countdownTitle: 'MATCH STARTING IN',
+    itemOddsBtn: 'Item Odds',
+    itemOddsTitle: 'BALANCED MULTIPLAYER ITEMS',
+    itemBlindName: 'Mist Splash (32%)',
+    itemBlindDesc: 'Softly blurs opponent view for max 2s (gentle vignette if Reduce Flash is on).',
+    itemWaveName: 'Wave Rock (30%)',
+    itemWaveDesc: '0.8s warning then rocks boat; braking reduces single-duck drop chance from 40% to 10%.',
+    itemSnatchName: 'Duck Snatch (23%)',
+    itemSnatchDesc: 'Takes max 1 duck (shields last place); victim gains 6s Reclaim Buff (+15% speed & +5 pts).',
+    itemJamName: 'Brief Net Jam (15%)',
+    itemJamDesc: 'Locks primary net for 3s — tap FREE Backup Net immediately to keep catching!',
+    backupNetBtn: 'FREE BACKUP NET',
+    backupNetActive: 'Backup Net Active!',
+    reclaimBuffLabel: 'Reclaim Buff (+15% Speed, +5 pts)',
+    useItemBtn: 'Use Item (Q)',
+    chatTitle: 'Room Chat',
+    chatPlaceholder: 'Message room...',
+    voiceMicOn: 'Mic On',
+    voiceMicOff: 'Mic Muted',
+    voiceDeafen: 'Deafen',
+    voiceJoin: 'Join Voice',
+    voiceLeave: 'Leave Voice',
+    achievementsTitle: 'CAPTAIN ACHIEVEMENTS',
+    claimRewardBtn: 'Claim Reward',
+    claimedBadge: 'Claimed',
+    lockedBadge: 'Locked',
+    dailiesTitle: 'DAILY MISSIONS (UTC)',
+    streakLabel: 'Day Streak',
+    resetsInUtc: 'Resets in',
+    scopeWeekly: 'Weekly',
+    scopeSeason: 'Season',
+    scopeAllTime: 'All-Time',
+    scopeFriends: 'Friends',
+    scopeLocal: 'Offline Local',
+    trailsTab: 'Trails & Flags',
+    framesTab: 'Avatars & Frames',
+    cosmeticTag: 'Cosmetic',
+    gameplayTag: 'Stats',
+    fairPlayNote: 'Multiplayer balances boat & net stats automatically for fair competition.',
+    reduceMotionLabel: 'Reduce UI Motion',
+    reduceFlashLabel: 'Reduce Flash & Blind Glare',
+    rematchBtn: 'Back to Lobby',
+    backToLobbyBtn: 'Lobby',
+    stageLabel: 'Stage',
+    gateGuideFollow: 'Follow arrow to Waterway Gate!',
+    tieBadge: 'Tie',
   },
 };
 

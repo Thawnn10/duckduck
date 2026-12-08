@@ -9,6 +9,7 @@ interface GlossyButtonProps {
   width?: number | string;
   height?: number;
   fontSize?: number;
+  type?: 'button' | 'submit';
   onClick?: () => void;
   disabled?: boolean;
   className?: string;
@@ -22,6 +23,7 @@ export const GlossyButton: React.FC<GlossyButtonProps> = ({
   width = 230,
   height = 54,
   fontSize = 18,
+  type = 'button',
   onClick,
   disabled = false,
   className = '',
@@ -29,7 +31,7 @@ export const GlossyButton: React.FC<GlossyButtonProps> = ({
 }) => {
   return (
     <button
-      type="button"
+      type={type}
       onClick={onClick}
       disabled={disabled}
       title={title ?? label}

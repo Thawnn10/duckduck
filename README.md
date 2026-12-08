@@ -1,49 +1,39 @@
-# DUCK CATCHER – Cuộc Đua Bắt Vịt (3D Stylized PBR Expansion)
+# DUCK CATCHER – Cuộc Đua Bắt Vịt (3D Stylized PBR + Online Multiplayer)
 
 **Tác giả / Author:** **Thawnnn**
 
-Trò chơi 3D **DUCK CATCHER – Cuộc Đua Bắt Vịt** được xây dựng bằng **Three.js + React 18 + TypeScript + Vite**, đi kèm **gói Android APK chạy offline** (`com.thawnnn.duckcatcher`). Trò chơi kết hợp phong cách voxel bo cạnh dễ thương kiểu Crossy Road cho đàn vịt, 5 mẫu thuyền và 6 mẫu vợt 3D xuất `.glb` tham gia gameplay, 8 bản đồ hồ nước với thời tiết/mùa/thời gian động, nhạc nền MP3 đa bài, **2 giao diện hài hòa cho PC & Mobile (xoay ngang)** và hệ thống tối ưu hiệu năng **Adaptive Quality**.
+Trò chơi 3D **DUCK CATCHER – Cuộc Đua Bắt Vịt** được xây dựng bằng **Three.js + React 18 + TypeScript + Vite**, hỗ trợ cả **chơi đơn Offline**, **đấu Multiplayer 2–4 người Realtime** qua **Supabase + Cloudflare Workers/Durable Objects**, cùng wrapper **Android APK** (`com.thawnnn.duckcatcher`) và **Windows PC EXE** (`.NET 8 WinForms/WebView2`). Trò chơi kết hợp vịt voxel bo cạnh dễ thương, 5 mẫu thuyền & 6 mẫu vợt 3D `.glb`, 8 bản đồ hồ nước liên thông, thời tiết/mùa/thời gian động, 2 giao diện riêng cho **PC** và **Mobile Landscape**, và hệ thống tối ưu **Adaptive Quality**.
 
 ---
 
-## Cài đặt, Build Web & Đóng gói Android APK
+## Cài đặt, Kiểm thử, Build Web & Đóng gói APK / EXE
 
 ```bash
 npm install
 npm run dev
 ```
 
-Xuất lại 11 mô hình `.glb` thuyền/vợt và 11 bản vẽ concept SVG:
+Kiểm tra TypeScript (Client & Worker), Unit Tests, Integration 4-client Cloudflare DO & Chrome UI Audit:
 
 ```bash
-node scripts/export_glb_assets.mjs
-```
-
-Kiểm tra TypeScript, build bản Production & chạy Preview:
-
-```bash
-npx tsc --noEmit
+npm run typecheck
+npm --prefix backend/worker run typecheck
+npm test
+npm run test:worker
 npm run build
-npm run preview
+npm run audit:ui
 ```
 
-Đồng bộ asset web sang Android và build file `.apk` offline:
+Đồng bộ asset web sang Android, đóng gói PC và xuất phát hành:
 
 ```bash
-npm run sync:android
-npm run build:apk
+npm run sync:android   # Đồng bộ dist/ + brand icon sang android/app/src/main/assets
+npm run build:apk      # Yêu cầu JDK 17 (JAVA_HOME) + Android SDK
+npm run pack:pc        # Đóng gói desktop/www.zip + app.ico
+npm run build:exe      # Yêu cầu .NET 8 SDK + kết nối NuGet (WebView2)
 ```
 
-Đóng gói và build file `.exe` chạy độc lập cho Windows PC (WebView2 + .NET 8 Single-File Self-Contained):
-
-```bash
-npm run pack:pc
-npm run build:exe
-```
-
-Các file phát hành sẵn trong `release/`:
-- **Android APK (Offline Landscape)**: [DuckCatcher-Thawnnn-v1.0.apk](file:///d:/code/duckduck/release/DuckCatcher-Thawnnn-v1.0.apk) (`6,275,464` bytes)
-- **Windows PC EXE (Offline Single-File Win64)**: [DuckCatcher-Thawnnn-v1.0-PC.exe](file:///d:/code/duckduck/release/DuckCatcher-Thawnnn-v1.0-PC.exe) (`74,953,410` bytes)
+Hướng dẫn đầy đủ về thiết lập Supabase, chạy SQL migrations (`0001` & `0002`), cấu hình Cloudflare Worker secrets, deploy `staging`/`production`, rollback và vận hành xem tại [DEPLOY_AND_OPERATIONS.md](file:///d:/code/duckduck/docs/DEPLOY_AND_OPERATIONS.md).
 
 ---
 
@@ -80,6 +70,16 @@ Các file phát hành sẵn trong `release/`:
 - **Android APK Wrapper**: [MainActivity.java](file:///d:/code/duckduck/android/app/src/main/java/com/thawnnn/duckcatcher/MainActivity.java) phục vụ toàn bộ bundle & asset offline qua `WebViewAssetLoader`.
 - **Windows PC EXE Host**: [DuckCatcherPC.csproj](file:///d:/code/duckduck/desktop/DuckCatcherPC.csproj), [MainForm.cs](file:///d:/code/duckduck/desktop/MainForm.cs), [pack_pc_assets.mjs](file:///d:/code/duckduck/scripts/pack_pc_assets.mjs) nhúng trực tiếp toàn bộ bundle web/MP3/GLB (`www.zip`) và icon `app.ico` vào một file `.exe` duy nhất (`win-x64 --self-contained true`), tự giải nén sang `%LOCALAPPDATA%\DuckCatcher-Thawnnn\www\` và phục vụ qua `https://duckcatcher.local/index.html` trên Microsoft Edge WebView2.
 
+### 5. Hệ thống Tài khoản, Bạn Bè & Multiplayer 2–4 Người (Supabase + Cloudflare DO)
+- **Nhận diện thương hiệu mới**: logo chú vịt chuẩn đồng bộ trên Web ([brand-logo-duck.png](file:///d:/code/duckduck/public/assets/ui/brand-logo-duck.png)), Windows EXE ([app.ico](file:///d:/code/duckduck/desktop/app.ico)) và Android launcher icons qua [apply_brand_logo.ps1](file:///d:/code/duckduck/scripts/apply_brand_logo.ps1).
+- **Supabase Auth, Postgres RLS & Storage**: [0001_initial_schema.sql](file:///d:/code/duckduck/supabase/migrations/0001_initial_schema.sql) (12 bảng đều bật RLS, trigger chống sửa chỉ số server, tự dọn bạn bè/lời mời khi block) và [0002_rpc_and_storage.sql](file:///d:/code/duckduck/supabase/migrations/0002_rpc_and_storage.sql) (RPC idempotent `record_match_result_idempotent`, claim thưởng ngày/thành tích, xóa mềm tài khoản, bucket `avatars` <= 512 KB).
+- **Cloudflare Worker Gateway + GameRoomDO**: [index.ts](file:///d:/code/duckduck/backend/worker/src/index.ts) (xác minh JWT Supabase, rate limit, ký WebSocket ticket 45s) + [roomDO.ts](file:///d:/code/duckduck/backend/worker/src/roomDO.ts) + [matchSim.ts](file:///d:/code/duckduck/backend/worker/src/matchSim.ts) (WebSocket Hibernation API, SQLite state, Alarm 100ms, tối đa 4 người/phòng, reconnect grace & tự chuyển host).
+  - **Mode A (`race_lake`)**: thi đua bắt vịt 120s cùng đàn vịt đồng bộ seed phía server.
+  - **Mode B (`map_circuit`)**: vượt chặng 3 bản đồ (checkpoint + mục tiêu vịt + mở khóa cổng thủy lộ Bắc) kèm hệ thống dẫn hướng 3D [GateGuideSystem.ts](file:///d:/code/duckduck/src/game/GateGuideSystem.ts) và biển tên cửa hàng 3D [FloatingLabelManager.ts](file:///d:/code/duckduck/src/game/FloatingLabelManager.ts).
+  - **Vật phẩm gây rối cân bằng** ([items.ts](file:///d:/code/duckduck/backend/worker/src/items.ts)): công khai tỉ lệ rơi (`32% / 30% / 23% / 15%`), miễn dịch lặp lại, khiên người hạng chót, đối kháng phanh chống sóng / vợt dự phòng miễn phí / buff hoàn trả vịt, tôn trọng `Reduce Flash`.
+  - **Voice Chat WebRTC & Safe Room Chat**: [VoiceChatManager.ts](file:///d:/code/duckduck/src/online/VoiceChatManager.ts) (tắt mic mặc định, mute/deafen/câm từng người, vòng báo nói 3D) + [RoomChatVoiceBar.tsx](file:///d:/code/duckduck/src/ui/components/RoomChatVoiceBar.tsx) (lọc PII email/SĐT & rate-limit).
+- **Tài khoản, Đồng bộ Save v3 & UX PC/Mobile**: [AuthModal.tsx](file:///d:/code/duckduck/src/ui/screens/AuthModal.tsx) (Đăng nhập Email+Mật khẩu hoặc OTP, Tạo tài khoản, Khôi phục bảo mật), [SaveMergeModal.tsx](file:///d:/code/duckduck/src/ui/screens/SaveMergeModal.tsx) (gộp đơn điệu không ghi đè tiến trình cao hơn), [ProfileModal.tsx](file:///d:/code/duckduck/src/ui/screens/ProfileModal.tsx), [FriendsModal.tsx](file:///d:/code/duckduck/src/ui/screens/FriendsModal.tsx), [LobbyModal.tsx](file:///d:/code/duckduck/src/ui/screens/LobbyModal.tsx), [AchievementsModal.tsx](file:///d:/code/duckduck/src/ui/screens/AchievementsModal.tsx), [DailyMissionsModal.tsx](file:///d:/code/duckduck/src/ui/screens/DailyMissionsModal.tsx), [GarageModal.tsx](file:///d:/code/duckduck/src/ui/screens/GarageModal.tsx) (Đuôi nước, Cờ thuyền, Khung avatar + Fair-Play note) và chế độ `Reduce Motion` / `Reduce Flash` trong [SettingsModal.tsx](file:///d:/code/duckduck/src/ui/screens/SettingsModal.tsx).
+
 ---
 
 ## Điều khiển
@@ -93,7 +93,19 @@ Các file phát hành sẵn trong `release/`:
 
 ---
 
-## Kết quả Kiểm tra Thực tế
+## Kết quả Kiểm tra Thực tế (Online & Multiplayer Update)
+- **TypeScript Client & Cloudflare Worker**: `npm run typecheck` và `npm --prefix backend/worker run typecheck` đều thoát mã `0`.
+- **Unit & Security Invariants (`npm test`)**: `3` file test (`13/13` test pass): validate Auth, Save v3 & merge đơn điệu, UTC daily missions, Mode A & Mode B authoritative simulation, fair item counterplay, lọc PII chat, kiểm tra RLS trên 12 bảng SQL & zero secret trong `src/`, và xác minh `DuckModel.ts` + `VoxelBuilder.ts` giữ nguyên hoàn toàn.
+- **Cloudflare Local 4-Client WebSocket (`npm run test:worker`)**: chạy `wrangler dev --local` với `GameRoomDO`, xác minh thành công join 4 người, chặn người thứ 5 (`ROOM_FULL`), chặn JSON lỗi & payload >8KB, ready gate, countdown -> `match_started`, bắt vịt server-authoritative, chat lọc PII + rate limit, relay WebRTC 1-to-1, disconnect/reconnect, chuyển host và chặn cổng thủy lộ chưa mở ở Mode B.
+- **Web Build & Chrome Headless 5-Viewport Audit (`npm run build` + `npm run audit:ui`)**: `177` modules build sạch; kiểm tra 5 kích thước (`667×375`, `844×390`, `1024×768`, `1280×720`, `1920×1080`) đạt `0` lỗi console/exception, `0` tràn ngang/dọc, `0` nút bị cắt khung, Solo Play & WebGL canvas hoạt động bình thường.
+- **Android & Windows Packaging**:
+  - `npm run sync:android` thành công (`86` file / `4.17 MB`).
+  - `npm run pack:pc` thành công (`desktop/www.zip 2.96 MB`, `desktop/app.ico 35,088 bytes`).
+  - Biên dịch `.apk` (`gradlew assembleDebug`) chưa thực hiện được trên máy kiểm thử do thiếu `JAVA_HOME`/JDK 17 & Android SDK; `dotnet publish` (`npm run build:exe`) cần kết nối NuGet (`api.nuget.org`) để tải package `Microsoft.Web.WebView2 1.0.2903.40` (bị chặn offline trong sandbox). Việc deploy Supabase/Cloudflare trực tiếp cần thông tin project và secrets thật của bạn.
+
+---
+
+## Lịch sử Kiểm tra Trước Đó
 - **Kiểm chứng Ultra Realistic 3D Graphics & Extreme Performance Optimization**:
   - **Bảo toàn nguyên vẹn 100% Model Vịt**: [DuckModel.ts](file:///d:/code/duckduck/src/game/models/DuckModel.ts) (`SHA-256: AC7B33D290A644010A88052B67AC5567DAD254A9232BC01A96E5D517457E222D`) và [VoxelBuilder.ts](file:///d:/code/duckduck/src/game/utils/VoxelBuilder.ts) (`SHA-256: 5E29973EE1274FC035A337C83B7DA39F5EE6E04B91640AEC958C0DF1B62CE0B6`) giữ nguyên tuyệt đối (`git diff` rỗng); toàn bộ 10 biến thể vịt giữ đúng số mesh (`classic: 18`, `white: 20`, `pastel: 20`, `hat: 21`, `sunhat: 21`, `cool: 17`, `scarf: 20`, `aqua: 20`, `pink: 22`, `royal: 23`).
   - **Kiến trúc PBR, Shaders & Tối ưu**: [ProceduralTextures.ts](file:///d:/code/duckduck/src/game/materials/ProceduralTextures.ts) (Sobel tangent-space `normalMap`, `aoMap`, `roughnessMap`, 4 PMREM IBL theo thời gian trong ngày), [MaterialLibrary.ts](file:///d:/code/duckduck/src/game/materials/MaterialLibrary.ts), [WorldOptimizer.ts](file:///d:/code/duckduck/src/game/WorldOptimizer.ts) (`batchStaticGroup`, vertex height AO, grounding contact shadow, `DistanceLODController`), [LakeEnvironment.ts](file:///d:/code/duckduck/src/game/LakeEnvironment.ts) (nước GLSL 3 lớp + Beer-Lambert + caustics + sóng mũi/đuôi thuyền GPU), [GameScene.ts](file:///d:/code/duckduck/src/game/GameScene.ts) (`AgXToneMapping`, bầu trời Rayleigh/Mie, 90 cụm mây `InstancedMesh`, shadow bám texel, hậu kỳ `EffectComposer` riêng cho `cinematic_ultra`), và 5 preset đồ họa trong [GraphicsQualityManager.ts](file:///d:/code/duckduck/src/game/GraphicsQualityManager.ts) + [SettingsModal.tsx](file:///d:/code/duckduck/src/ui/screens/SettingsModal.tsx).

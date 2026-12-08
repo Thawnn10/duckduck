@@ -457,3 +457,28 @@ body,
   background: rgba(139, 82, 38, 0.42);
   border-radius: 999px;
 }
+
+:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float,
+  .anim-pulse-soft,
+  .anim-danger,
+  .anim-pop-in,
+  .anim-toast {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.reduce-motion *,
+.reduce-motion .anim-float,
+.reduce-motion .anim-pulse-soft,
+.reduce-motion .anim-danger,
+.reduce-motion .anim-pop-in {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}

@@ -1,0 +1,117 @@
+name: Release APK & Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install & sync web bundle into Android assets
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_WS_BASE_URL: ${{ vars.VITE_WS_BASE_URL }}
+        run: |
+          npm ci
+          npm run sync:android
+
+      - name: Build APK (signed release if secrets configured, else debug)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p release-artifacts
+          chmod +x android/gradlew
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/duckcatcher-release.keystore
+            export ANDROID_KEYSTORE_PATH=/tmp/duckcatcher-release.keystore
+            (cd android && ./gradlew assembleRelease)
+            APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
+            APK_OUT="release-artifacts/DuckCatcher-android-release.apk"
+            cp "$APK_SRC" "$APK_OUT"
+            rm -f /tmp/duckcatcher-release.keystore
+            BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+            "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$APK_OUT"
+            "$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_OUT" | head -n 5
+          else
+            (cd android && ./gradlew assembleDebug)
+            APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
+            APK_OUT="release-artifacts/DuckCatcher-android-debug-unsigned.apk"
+            cp "$APK_SRC" "$APK_OUT"
+          fi
+          (cd release-artifacts && sha256sum "$(basename "$APK_OUT")" > "$(basename "$APK_OUT").sha256")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release-artifacts/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build web assets & pack www.zip
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_WS_BASE_URL: ${{ vars.VITE_WS_BASE_URL }}
+        run: |
+          npm ci
+          npm run pack:pc
+
+      - name: Publish self-contained Windows x64 single-file EXE
+        shell: pwsh
+        run: |
+          dotnet publish desktop/DuckCatcherPC.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o desktop/publish
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          $exe = Get-ChildItem desktop/publish/*.exe | Select-Object -First 1
+          Copy-Item $exe.FullName -Destination "release-artifacts/$($exe.Name)"
+          $hash = (Get-FileHash "release-artifacts/$($exe.Name)" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($exe.Name)" | Set-Content -Encoding ascii "release-artifacts/$($exe.Name).sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: release-artifacts/*
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BoatId, NetId } from '../types/game';
+import { BoatId, FLAG_CATALOG, FlagId, NetId, TRAIL_CATALOG, TrailId } from '../types/game';
 import { BoatManager } from './BoatManager';
 import { NetManager } from './NetManager';
 
@@ -115,6 +115,46 @@ export class GarageManager {
     this.turntable.add(parts.root);
     this.camera.position.set(0, 1.65, 4.3);
     this.camera.lookAt(0, 0.2, 0);
+  }
+
+  public showCosmeticBoat(boatId: BoatId, trailId: TrailId, flagId: FlagId): void {
+    this.turntable.clear();
+    const parts = this.boatMgr.buildBoatRig(boatId);
+    parts.root.scale.setScalar(0.82);
+    parts.root.position.y = -0.1;
+
+    if (flagId !== 'none') {
+      const fInfo = FLAG_CATALOG.find((f) => f.id === flagId);
+      if (fInfo) {
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.03, 0.03, 1.35, 6),
+          new THREE.MeshStandardMaterial({ color: '#5c3317', roughness: 0.7 }),
+        );
+        pole.position.set(-0.45, 1.0, 1.45);
+        const cloth = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 0.36, 0.62),
+          new THREE.MeshStandardMaterial({ color: fInfo.color, roughness: 0.4 }),
+        );
+        cloth.position.set(-0.45, 1.48, 1.78);
+        parts.root.add(pole, cloth);
+      }
+    }
+
+    if (trailId !== 'none') {
+      const tInfo = TRAIL_CATALOG.find((t) => t.id === trailId);
+      if (tInfo) {
+        const mat = new THREE.MeshStandardMaterial({ color: tInfo.color, emissive: tInfo.color, emissiveIntensity: 0.45 });
+        for (let i = 0; i < 6; i++) {
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11 - i * 0.012, 8, 6), mat);
+          orb.position.set((i % 2 === 0 ? -0.32 : 0.32), 0.06, 1.9 + i * 0.32);
+          parts.root.add(orb);
+        }
+      }
+    }
+
+    this.turntable.add(parts.root);
+    this.camera.position.set(0, 2.5, 6.2);
+    this.camera.lookAt(0, 0.4, 0);
   }
 
   public resize(): void {

@@ -16,6 +16,7 @@ import {
   ToastKind,
   WeatherType,
 } from '../types/game';
+import { ItemKind, MatchPlayerState, MultiplayerMode } from '../types/online';
 import { STRINGS } from '../i18n/strings';
 import { ProgressionManager } from './ProgressionManager';
 import { SaveManager } from './SaveManager';
@@ -27,10 +28,31 @@ export type InteractionModal =
   | { type: 'dock_confirm' }
   | null;
 
+export interface MultiplayerHUDState {
+  active: boolean;
+  mode: MultiplayerMode;
+  selfUserId: string;
+  stageIndex: number;
+  totalStages: number;
+  stageDucks: number;
+  stageTargetDucks: number;
+  gateUnlocked: boolean;
+  heldItem: ItemKind | null;
+  blindedRemainingMs: number;
+  waveRockWarningMs: number;
+  waveRockActiveMs: number;
+  netJammedRemainingMs: number;
+  usingBackupNet: boolean;
+  reclaimBuffRemainingMs: number;
+  players: MatchPlayerState[];
+  remoteMinimap: Array<{ x: number; z: number; displayName: string }>;
+}
+
 export interface GameSnapshot {
   phase: GamePhase;
   mode: GameMode;
   hud: HUDState;
+  mpHud: MultiplayerHUDState | null;
   perf: PerfMetrics;
   lastResult: RunResult | null;
   saveData: SaveData;
@@ -125,6 +147,7 @@ export class GameStateStore {
     this.saveData.selectedSeason,
   );
   private perf: PerfMetrics = createInitialPerf();
+  private mpHud: MultiplayerHUDState | null = null;
   private lastResult: RunResult | null = null;
   private toasts: ToastEvent[] = [];
   private interactionModal: InteractionModal = null;
@@ -142,6 +165,7 @@ export class GameStateStore {
       phase: this.phase,
       mode: this.mode,
       hud: this.hud,
+      mpHud: this.mpHud,
       perf: this.perf,
       lastResult: this.lastResult,
       saveData: this.saveData,
@@ -188,6 +212,11 @@ export class GameStateStore {
 
   updateHUD(next: HUDState): void {
     this.hud = next;
+    this.emit();
+  }
+
+  updateMultiplayerHUD(next: MultiplayerHUDState | null): void {
+    this.mpHud = next;
     this.emit();
   }
 

@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
+  AvatarFrameId,
   BoatId,
   CosmeticId,
+  FlagId,
   GameMode,
   GameSettings,
   Language,
@@ -9,13 +11,17 @@ import {
   NetId,
   SeasonType,
   TimeOfDay,
+  TrailId,
   WeatherType,
 } from '../types/game';
 import { GameEngine } from '../game/GameEngine';
 import { GameSnapshot } from '../game/GameState';
 import { ProgressionManager } from '../game/ProgressionManager';
 import { STRINGS } from '../i18n/strings';
+import { apiRequest } from '../online/apiClient';
+import { OnlineSnapshot, OnlineStore } from '../online/OnlineStore';
 import { FloatingPopups } from './components/FloatingPopups';
+import { MultiplayerOverlay } from './components/MultiplayerOverlay';
 import { CollectionModal } from './screens/CollectionModal';
 import { DockReturnModal } from './screens/DockReturnModal';
 import { DuckMarketModal } from './screens/DuckMarketModal';
@@ -34,6 +40,21 @@ import { SettingsModal } from './screens/SettingsModal';
 import { WorldSelectionModal } from './screens/WorldSelectionModal';
 import { useResponsiveUI } from './ResponsiveUIManager';
 
+const AuthModal = lazy(() => import('./screens/AuthModal').then((m) => ({ default: m.AuthModal })));
+const SaveMergeModal = lazy(() => import('./screens/SaveMergeModal').then((m) => ({ default: m.SaveMergeModal })));
+const ProfileModal = lazy(() => import('./screens/ProfileModal').then((m) => ({ default: m.ProfileModal })));
+const FriendsModal = lazy(() => import('./screens/FriendsModal').then((m) => ({ default: m.FriendsModal })));
+const LobbyModal = lazy(() => import('./screens/LobbyModal').then((m) => ({ default: m.LobbyModal })));
+const AchievementsModal = lazy(() =>
+  import('./screens/AchievementsModal').then((m) => ({ default: m.AchievementsModal })),
+);
+const DailyMissionsModal = lazy(() =>
+  import('./screens/DailyMissionsModal').then((m) => ({ default: m.DailyMissionsModal })),
+);
+const MultiplayerResultModal = lazy(() =>
+  import('./screens/MultiplayerResultModal').then((m) => ({ default: m.MultiplayerResultModal })),
+);
+
 type ModalType =
   | 'none'
   | 'worlds'
@@ -41,21 +62,41 @@ type ModalType =
   | 'settings'
   | 'collection'
   | 'leaderboard'
-  | 'guide';
+  | 'guide'
+  | 'auth'
+  | 'profile'
+  | 'friends'
+  | 'lobby'
+  | 'achievements'
+  | 'dailies';
 
 interface UIManagerProps {
   snapshot: GameSnapshot;
   engine: GameEngine | null;
+  online: OnlineSnapshot;
+  onlineStore: OnlineStore;
   onUpdateSave: (data: GameSnapshot['saveData']) => void;
 }
 
-export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdateSave }) => {
+export const UIManager: React.FC<UIManagerProps> = ({
+  snapshot,
+  engine,
+  online,
+  onlineStore,
+  onUpdateSave,
+}) => {
   const [modal, setModal] = useState<ModalType>('none');
   const [selectedMode, setSelectedMode] = useState<GameMode>(snapshot.mode);
   const [loading, setLoading] = useState(true);
-  const { phase, hud, perf, lastResult, saveData, toasts, interactionModal } = snapshot;
+  const { phase, hud, perf, lastResult, saveData, toasts, interactionModal, mpHud } = snapshot;
   const lang = saveData.settings.language;
   const vp = useResponsiveUI(saveData.settings.uiLayout);
+
+  useEffect(() => {
+    if (phase === 'playing' && modal === 'lobby') {
+      setModal('none');
+    }
+  }, [phase, modal]);
 
   const clickSfx = () => engine?.playUiSound();
 
@@ -101,6 +142,32 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
     }
   };
 
+  const handleBuyOrEquipTrail = (id: TrailId) => {
+    clickSfx();
+    const res = ProgressionManager.buyOrEquipTrail(saveData, id);
+    if (res.ok) {
+      onUpdateSave(res.updated);
+      engine?.equipTrail(id);
+    }
+  };
+
+  const handleBuyOrEquipFlag = (id: FlagId) => {
+    clickSfx();
+    const res = ProgressionManager.buyOrEquipFlag(saveData, id);
+    if (res.ok) {
+      onUpdateSave(res.updated);
+      engine?.equipFlag(id);
+    }
+  };
+
+  const handleBuyOrEquipFrame = (id: AvatarFrameId) => {
+    clickSfx();
+    const res = ProgressionManager.buyOrEquipFrame(saveData, id);
+    if (res.ok) {
+      onUpdateSave(res.updated);
+    }
+  };
+
   const handleUnlockMap = (mapId: MapId) => {
     clickSfx();
     const res = ProgressionManager.unlockMapWithCoins(saveData, mapId);
@@ -116,7 +183,7 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
   };
 
   return (
-    <div className="ui-layer">
+    <div className={saveData.settings.reduceMotion ? 'ui-layer reduce-motion' : 'ui-layer'}>
       {loading && <LoadingScreen language={lang} onComplete={() => setLoading(false)} />}
 
       {phase === 'menu' &&
@@ -124,6 +191,7 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
           <MainMenu
             saveData={saveData}
             mode={selectedMode}
+            online={online}
             onSelectMode={(m) => {
               clickSfx();
               setSelectedMode(m);
@@ -131,6 +199,30 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
             onPlay={() => {
               setModal('none');
               engine?.startNewGame(selectedMode);
+            }}
+            onOpenLobby={() => {
+              clickSfx();
+              setModal('lobby');
+            }}
+            onOpenAuth={() => {
+              clickSfx();
+              setModal('auth');
+            }}
+            onOpenProfile={() => {
+              clickSfx();
+              setModal('profile');
+            }}
+            onOpenFriends={() => {
+              clickSfx();
+              setModal('friends');
+            }}
+            onOpenAchievements={() => {
+              clickSfx();
+              setModal('achievements');
+            }}
+            onOpenDailies={() => {
+              clickSfx();
+              setModal('dailies');
             }}
             onOpenWorlds={() => {
               clickSfx();
@@ -171,6 +263,7 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
           <MobileMainMenu
             saveData={saveData}
             mode={selectedMode}
+            online={online}
             viewport={vp}
             onSelectMode={(m) => {
               clickSfx();
@@ -179,6 +272,30 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
             onPlay={() => {
               setModal('none');
               engine?.startNewGame(selectedMode);
+            }}
+            onOpenLobby={() => {
+              clickSfx();
+              setModal('lobby');
+            }}
+            onOpenAuth={() => {
+              clickSfx();
+              setModal('auth');
+            }}
+            onOpenProfile={() => {
+              clickSfx();
+              setModal('profile');
+            }}
+            onOpenFriends={() => {
+              clickSfx();
+              setModal('friends');
+            }}
+            onOpenAchievements={() => {
+              clickSfx();
+              setModal('achievements');
+            }}
+            onOpenDailies={() => {
+              clickSfx();
+              setModal('dailies');
             }}
             onOpenWorlds={() => {
               clickSfx();
@@ -225,6 +342,7 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
             showFps={saveData.settings.showFpsCounter}
             language={lang}
             showJoystickOnDesktop={saveData.settings.showJoystickOnDesktop}
+            remotePlayers={mpHud?.remoteMinimap}
             onPause={() => engine?.pauseGame()}
             onCatch={() => engine?.triggerCatch()}
             onDock={() => engine?.tryDockOrDeliver()}
@@ -238,6 +356,7 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
             showFps={saveData.settings.showFpsCounter}
             language={lang}
             viewport={vp}
+            remotePlayers={mpHud?.remoteMinimap}
             onPause={() => engine?.pauseGame()}
             onCatch={() => engine?.triggerCatch()}
             onDock={() => engine?.tryDockOrDeliver()}
@@ -245,6 +364,19 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
             onJoystickMove={(x, y) => engine?.setVirtualJoystick(x, y)}
           />
         ))}
+
+      {(phase === 'playing' || phase === 'paused') && mpHud?.active && (
+        <MultiplayerOverlay
+          language={lang}
+          compact={vp.isMobile}
+          reduceFlash={saveData.settings.reduceFlash}
+          mpHud={mpHud}
+          online={online}
+          store={onlineStore}
+          onUseItem={() => engine?.useMultiplayerItem()}
+          onSwitchBackupNet={() => engine?.switchToBackupNet()}
+        />
+      )}
 
       <FloatingPopups toasts={toasts} isMobile={vp.isMobile} />
 
@@ -305,6 +437,9 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
           onUpgradeBoat={handleUpgradeBoat}
           onBuyOrEquipNet={handleBuyOrEquipNet}
           onBuyOrToggleCosmetic={handleBuyOrToggleCosmetic}
+          onBuyOrEquipTrail={handleBuyOrEquipTrail}
+          onBuyOrEquipFlag={handleBuyOrEquipFlag}
+          onBuyOrEquipFrame={handleBuyOrEquipFrame}
           onClose={() => engine?.closeInteractionModal()}
         />
       )}
@@ -329,20 +464,46 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
           }}
           onBackToMenu={() => {
             setModal('none');
+            if (mpHud?.active) {
+              onlineStore.leaveRoom();
+            }
             engine?.returnToMenu();
           }}
         />
       )}
 
-      {phase === 'result' && lastResult && (
-        <ResultMenu
-          result={lastResult}
-          totalCoins={saveData.coins}
-          language={lang}
-          uiLayout={saveData.settings.uiLayout}
-          onPlayAgain={() => engine?.startNewGame(snapshot.mode)}
-          onBackToMenu={() => engine?.returnToMenu()}
-        />
+      {phase === 'result' && online.matchResult ? (
+        <Suspense fallback={null}>
+          <MultiplayerResultModal
+            language={lang}
+            result={online.matchResult}
+            isHost={online.roomMeta?.hostUserId === online.userId}
+            onBackToLobby={() => {
+              if (online.roomMeta?.hostUserId === online.userId) {
+                onlineStore.getRoomClient()?.send({ type: 'return_to_lobby' });
+              }
+              engine?.returnToMenu();
+              setModal('lobby');
+            }}
+            onBackToMenu={() => {
+              onlineStore.leaveRoom();
+              engine?.returnToMenu();
+              setModal('none');
+            }}
+          />
+        </Suspense>
+      ) : (
+        phase === 'result' &&
+        lastResult && (
+          <ResultMenu
+            result={lastResult}
+            totalCoins={saveData.coins}
+            language={lang}
+            uiLayout={saveData.settings.uiLayout}
+            onPlayAgain={() => engine?.startNewGame(snapshot.mode)}
+            onBackToMenu={() => engine?.returnToMenu()}
+          />
+        )
       )}
 
       {modal === 'worlds' && (
@@ -376,6 +537,9 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
           onUpgradeBoat={handleUpgradeBoat}
           onBuyOrEquipNet={handleBuyOrEquipNet}
           onBuyOrToggleCosmetic={handleBuyOrToggleCosmetic}
+          onBuyOrEquipTrail={handleBuyOrEquipTrail}
+          onBuyOrEquipFlag={handleBuyOrEquipFlag}
+          onBuyOrEquipFrame={handleBuyOrEquipFrame}
           onClose={() => {
             clickSfx();
             setModal('none');
@@ -407,6 +571,7 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
       {modal === 'leaderboard' && (
         <LeaderboardModal
           saveData={saveData}
+          signedIn={Boolean(online.userId)}
           onClose={() => {
             clickSfx();
             setModal('none');
@@ -424,6 +589,145 @@ export const UIManager: React.FC<UIManagerProps> = ({ snapshot, engine, onUpdate
           }}
         />
       )}
+
+      <Suspense fallback={null}>
+        {online.pendingMerge && (
+          <SaveMergeModal
+            language={lang}
+            preview={online.pendingMerge}
+            onChoose={(choice) => void onlineStore.resolveSaveMerge(choice)}
+          />
+        )}
+
+        {modal === 'auth' && (
+          <AuthModal
+            language={lang}
+            onSuccess={() => {
+              void onlineStore.loadSignedInData();
+              setModal('none');
+            }}
+            onClose={() => {
+              clickSfx();
+              setModal('none');
+            }}
+          />
+        )}
+
+        {modal === 'profile' && (
+          <ProfileModal
+            language={lang}
+            saveData={saveData}
+            profile={online.profile}
+            configured={online.configured}
+            onUpdateLocalSave={onUpdateSave}
+            onRefreshProfile={() => onlineStore.refreshProfile()}
+            onSignOut={async () => {
+              await onlineStore.signOut();
+              setModal('none');
+            }}
+            onOpenAuth={() => {
+              clickSfx();
+              setModal('auth');
+            }}
+            onClose={() => {
+              clickSfx();
+              setModal('none');
+            }}
+          />
+        )}
+
+        {modal === 'friends' && (
+          <FriendsModal
+            language={lang}
+            signedIn={Boolean(online.userId)}
+            friends={online.friends}
+            incoming={online.incomingRequests}
+            outgoing={online.outgoingRequests}
+            blocked={online.blockedUsers}
+            roomInvites={online.roomInvites}
+            activeRoomCode={online.roomMeta?.roomCode ?? null}
+            activeRoomMode={online.roomMeta?.mode ?? null}
+            activeRoomMapId={online.roomMeta?.mapId ?? null}
+            onRefresh={async () => {
+              await onlineStore.refreshFriends();
+              await onlineStore.refreshInvites();
+            }}
+            onAcceptRoomInvite={async (invite) => {
+              await apiRequest(`/api/invites/${encodeURIComponent(invite.id)}/respond`, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'accept' }),
+              });
+              await onlineStore.joinRoom(invite.room_code);
+              setModal('lobby');
+            }}
+            onOpenAuth={() => {
+              clickSfx();
+              setModal('auth');
+            }}
+            onClose={() => {
+              clickSfx();
+              setModal('none');
+            }}
+          />
+        )}
+
+        {modal === 'lobby' && (
+          <LobbyModal
+            language={lang}
+            saveData={saveData}
+            online={online}
+            store={onlineStore}
+            onOpenAuth={() => {
+              clickSfx();
+              setModal('auth');
+            }}
+            onOpenFriends={() => {
+              clickSfx();
+              setModal('friends');
+            }}
+            onClose={() => {
+              clickSfx();
+              setModal('none');
+            }}
+          />
+        )}
+
+        {modal === 'achievements' && (
+          <AchievementsModal
+            saveData={saveData}
+            onlineAchievements={online.achievements}
+            signedIn={Boolean(online.userId)}
+            onRefreshAchievements={() => onlineStore.refreshAchievements()}
+            onClose={() => {
+              clickSfx();
+              setModal('none');
+            }}
+          />
+        )}
+
+        {modal === 'dailies' && (
+          <DailyMissionsModal
+            language={lang}
+            signedIn={Boolean(online.userId)}
+            missions={online.dailies}
+            resetUtcIso={online.dailiesResetUtc}
+            streak={online.dailyStreak}
+            onRefresh={() => onlineStore.refreshDailies()}
+            onStartLocalDaily={() => {
+              setModal('none');
+              engine?.startNewGame('daily_challenge');
+            }}
+            onOpenAuth={() => {
+              clickSfx();
+              setModal('auth');
+            }}
+            onClose={() => {
+              clickSfx();
+              setModal('none');
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

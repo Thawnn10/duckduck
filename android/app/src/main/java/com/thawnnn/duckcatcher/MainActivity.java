@@ -1,11 +1,16 @@
 package com.thawnnn.duckcatcher;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -15,7 +20,10 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -29,7 +37,9 @@ import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
     private static final String BASE_URL = "https://appassets.androidplatform.net/index.html";
+    private static final int REQ_RECORD_AUDIO = 4011;
     private WebView webView;
+    private PermissionRequest pendingWebPermissionRequest = null;
     private long lastBackPressMs = 0L;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -72,8 +82,21 @@ public class MainActivity extends AppCompatActivity {
                 .addPathHandler("/", new MimeAwareAssetsHandler())
                 .build();
 
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> handleWebPermissionRequest(request));
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                // Restrict in-WebView navigation strictly to bundled asset origin
+                return uri == null || !"https".equals(uri.getScheme())
+                        || !"appassets.androidplatform.net".equals(uri.getHost());
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(
                     WebView view,
@@ -108,7 +131,99 @@ public class MainActivity extends AppCompatActivity {
         });
 
         enableImmersiveFullscreen();
-        webView.loadUrl(BASE_URL);
+        webView.loadUrl(buildLaunchUrl(getIntent()));
+    }
+
+    private String sanitizeAuthParams(String rawParams) {
+        if (rawParams == null || rawParams.isEmpty()) return "";
+        String[] allowed = {"code", "access_token", "refresh_token", "expires_in", "expires_at", "token_type", "type", "token_hash", "error", "error_description"};
+        StringBuilder sb = new StringBuilder();
+        for (String pair : rawParams.split("&")) {
+            int eq = pair.indexOf('=');
+            String k = eq > 0 ? pair.substring(0, eq) : pair;
+            for (String allow : allowed) {
+                if (allow.equals(k)) {
+                    if (sb.length() > 0) sb.append("&");
+                    sb.append(pair);
+                    break;
+                }
+            }
+        }
+        return sb.toString();
+    }
+
+    private String buildLaunchUrl(Intent intent) {
+        if (intent != null && intent.getData() != null) {
+            Uri data = intent.getData();
+            if ("duckcatcher".equals(data.getScheme()) && "auth-callback".equals(data.getHost())) {
+                StringBuilder url = new StringBuilder(BASE_URL);
+                String safeQuery = sanitizeAuthParams(data.getEncodedQuery());
+                String safeFrag = sanitizeAuthParams(data.getEncodedFragment());
+                if (!safeQuery.isEmpty()) url.append("?").append(safeQuery);
+                if (!safeFrag.isEmpty()) url.append("#").append(safeFrag);
+                return url.toString();
+            }
+        }
+        return BASE_URL;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (webView != null && intent != null && intent.getData() != null) {
+            String target = buildLaunchUrl(intent);
+            if (!BASE_URL.equals(target)) {
+                webView.loadUrl(target);
+            }
+        }
+    }
+
+    private void handleWebPermissionRequest(PermissionRequest request) {
+        Uri origin = request.getOrigin();
+        boolean validOrigin = origin != null && "appassets.androidplatform.net".equals(origin.getHost());
+        boolean wantsAudio = false;
+        for (String res : request.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                wantsAudio = true;
+            }
+        }
+        if (!validOrigin || !wantsAudio) {
+            request.deny();
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            if (pendingWebPermissionRequest != null) {
+                pendingWebPermissionRequest.deny();
+            }
+            pendingWebPermissionRequest = request;
+            ActivityCompat.requestPermissions(
+                    this,
+                    new String[]{Manifest.permission.RECORD_AUDIO},
+                    REQ_RECORD_AUDIO
+            );
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            @NonNull String[] permissions,
+            @NonNull int[] grantResults
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_RECORD_AUDIO && pendingWebPermissionRequest != null) {
+            PermissionRequest req = pendingWebPermissionRequest;
+            pendingWebPermissionRequest = null;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            } else {
+                req.deny();
+            }
+        }
     }
 
     private void enableImmersiveFullscreen() {

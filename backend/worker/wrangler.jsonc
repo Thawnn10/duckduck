@@ -1,0 +1,62 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "duck-catcher-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-03-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GAME_ROOM",
+        "class_name": "GameRoomDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["GameRoomDO"]
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "dev",
+    "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,https://appassets.androidplatform.net,https://duckcatcher.local"
+  },
+  "env": {
+    "staging": {
+      "name": "duck-catcher-api-staging",
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "ALLOWED_ORIGINS": "https://appassets.androidplatform.net,https://duckcatcher.local"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "GAME_ROOM",
+            "class_name": "GameRoomDO"
+          }
+        ]
+      }
+    },
+    "production": {
+      "name": "duck-catcher-api-prod",
+      "vars": {
+        "ENVIRONMENT": "production",
+        "ALLOWED_ORIGINS": "https://appassets.androidplatform.net,https://duckcatcher.local"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "GAME_ROOM",
+            "class_name": "GameRoomDO"
+          }
+        ]
+      }
+    }
+  }
+}

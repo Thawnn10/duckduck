@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Language } from '../../types/game';
 import { STRINGS } from '../../i18n/strings';
 import { DuckPortraitSVG, GameLogoSVG } from '../components/GameIcons';
@@ -11,26 +11,32 @@ interface LoadingScreenProps {
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ language, onComplete }) => {
   const [progress, setProgress] = useState(0);
   const [fading, setFading] = useState(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     const start = performance.now();
     const duration = 680;
     let frame = 0;
+    let doneTimer = 0;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
       const eased = 1 - Math.pow(1 - t, 2);
       setProgress(Math.round(eased * 100));
       if (t < 1) {
         frame = requestAnimationFrame(tick);
       } else {
         setFading(true);
-        window.setTimeout(onComplete, 260);
+        doneTimer = window.setTimeout(() => onCompleteRef.current(), 260);
       }
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [onComplete]);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (doneTimer) window.clearTimeout(doneTimer);
+    };
+  }, []);
 
   return (
     <div

@@ -442,6 +442,56 @@ export class DuckManager {
     }
   }
 
+  /**
+   * Synchronize swimming ducks directly from server-seeded multiplayer snapshots
+   * while preserving local onboard/catching duck animations.
+   */
+  public syncServerDucks(
+    serverDucks: Array<{ id: number; species: DuckSpeciesId; x: number; z: number; yaw: number; speed: number }>,
+  ): void {
+    const serverById = new Map(serverDucks.map((sd) => [sd.id, sd]));
+    for (let i = this.ducks.length - 1; i >= 0; i--) {
+      const d = this.ducks[i];
+      if (d.state === 'swimming' && !serverById.has(d.id)) {
+        d.parts.root.removeFromParent();
+        d.parts.glowMat.dispose();
+        (d.alertSprite.material as THREE.SpriteMaterial).dispose();
+        this.ducks.splice(i, 1);
+      }
+    }
+
+    const existingById = new Map(this.ducks.map((d) => [d.id, d]));
+    for (const sd of serverDucks) {
+      const ex = existingById.get(sd.id);
+      if (ex && ex.state === 'swimming') {
+        ex.pos.set(THREE.MathUtils.lerp(ex.pos.x, sd.x, 0.35), 0, THREE.MathUtils.lerp(ex.pos.z, sd.z, 0.35));
+        ex.targetYaw = sd.yaw;
+        ex.speed = sd.speed;
+      } else if (!ex) {
+        const spawned = this.spawnDuck(sd.species, new THREE.Vector3(sd.x, 0, sd.z), 1.0);
+        spawned.id = sd.id;
+        spawned.yaw = sd.yaw;
+        spawned.targetYaw = sd.yaw;
+      }
+    }
+  }
+
+  public catchServerDuckById(id: number, boat: BoatPhysicsController): boolean {
+    const duck = this.ducks.find((d) => d.id === id && d.state === 'swimming');
+    if (!duck) return false;
+    const slot = boat.allocateSlot(duck.id);
+    if (!slot) return false;
+    this.startCatchingDuck(duck, slot);
+    return true;
+  }
+
+  public dropOneOnboardDuck(boat: BoatPhysicsController, particles: ParticleSystem): boolean {
+    const onboard = this.ducks.find((d) => d.state === 'onboard' && d.slot);
+    if (!onboard) return false;
+    this.dropSlippingDuck(onboard, boat, particles);
+    return true;
+  }
+
   public update(
     dt: number,
     elapsed: number,

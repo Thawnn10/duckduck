@@ -1,12 +1,15 @@
 import {
+  AvatarFrameId,
   BoatId,
   CosmeticId,
   DUCK_SPECIES_ORDER,
   DuckSpeciesId,
+  FlagId,
   GameSettings,
   NetId,
   QualityPreset,
   SaveData,
+  TrailId,
 } from '../types/game';
 
 function normalizeQualityPreset(raw: unknown): QualityPreset {
@@ -45,6 +48,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showJoystickOnDesktop: false,
   uiLayout: 'auto',
   language: 'vi',
+  reduceMotion: false,
+  reduceFlash: false,
 };
 
 function emptyCollection(): Record<DuckSpeciesId, number> {
@@ -55,6 +60,7 @@ function emptyCollection(): Record<DuckSpeciesId, number> {
 
 export function createDefaultSave(): SaveData {
   return {
+    saveVersion: 3,
     coins: 120,
     highScore: 0,
     bestDocked: 0,
@@ -79,6 +85,13 @@ export function createDefaultSave(): SaveData {
     unlockedCosmetics: [],
     unlockedAchievements: [],
     enabledCosmetics: [],
+    unlockedTrails: ['none'],
+    equippedTrail: 'none',
+    unlockedFlags: ['none'],
+    equippedFlag: 'none',
+    unlockedFrames: ['wood_classic'],
+    avatarId: 'brand_duck',
+    avatarFrame: 'wood_classic',
     collectionCounts: emptyCollection(),
     mapBestScores: {},
     completedDailyDate: '',
@@ -150,6 +163,7 @@ export class SaveManager {
       return {
         ...def,
         ...parsed,
+        saveVersion: 3,
         unlockedMaps: maps,
         unlockedBoats: boats,
         equippedBoat: migrateLegacyBoat(parsed.equippedBoat),
@@ -159,6 +173,13 @@ export class SaveManager {
         unlockedCosmetics: Array.isArray(parsed.unlockedCosmetics) ? (parsed.unlockedCosmetics as CosmeticId[]) : [],
         unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
         enabledCosmetics: Array.isArray(parsed.enabledCosmetics) ? (parsed.enabledCosmetics as CosmeticId[]) : [],
+        unlockedTrails: Array.isArray(parsed.unlockedTrails) && parsed.unlockedTrails.length > 0 ? (parsed.unlockedTrails as TrailId[]) : def.unlockedTrails,
+        equippedTrail: (parsed.equippedTrail as TrailId) || 'none',
+        unlockedFlags: Array.isArray(parsed.unlockedFlags) && parsed.unlockedFlags.length > 0 ? (parsed.unlockedFlags as FlagId[]) : def.unlockedFlags,
+        equippedFlag: (parsed.equippedFlag as FlagId) || 'none',
+        unlockedFrames: Array.isArray(parsed.unlockedFrames) && parsed.unlockedFrames.length > 0 ? (parsed.unlockedFrames as AvatarFrameId[]) : def.unlockedFrames,
+        avatarId: typeof parsed.avatarId === 'string' && parsed.avatarId ? parsed.avatarId : 'brand_duck',
+        avatarFrame: (parsed.avatarFrame as AvatarFrameId) || 'wood_classic',
         collectionCounts: {
           ...def.collectionCounts,
           ...(parsed.collectionCounts ?? {}),

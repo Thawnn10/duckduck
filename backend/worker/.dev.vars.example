@@ -1,0 +1,8 @@
+# Cloudflare Worker local development secrets (copy to .dev.vars — NEVER commit .dev.vars)
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SUPABASE_SERVICE_ROLE_KEY
+SUPABASE_JWT_SECRET=YOUR_SUPABASE_JWT_SECRET
+ROOM_TICKET_SECRET=YOUR_RANDOM_32_BYTE_TICKET_SECRET
+# Optional Cloudflare Realtime TURN (free tier 1,000 GB/mo; leave blank for STUN fallback)
+CF_TURN_KEY_ID=
+CF_TURN_API_TOKEN=

@@ -228,6 +228,28 @@ export class ParticleSystem {
     );
   }
 
+  public spawnCosmeticTrail(pos: THREE.Vector3, trailId: string): void {
+    if (trailId === 'none') return;
+    const hex =
+      trailId === 'aqua_foam'
+        ? 0x38bdf8
+        : trailId === 'sakura_petals'
+        ? 0xf9a8d4
+        : 0xfacc15;
+    this.spawnDrop(
+      pos.x + (Math.random() - 0.5) * 0.35,
+      0.16,
+      pos.z + (Math.random() - 0.5) * 0.35,
+      (Math.random() - 0.5) * 0.65,
+      0.7 + Math.random() * 0.6,
+      (Math.random() - 0.5) * 0.65,
+      hex,
+      trailId === 'golden_spark' ? 0.95 : 0.78,
+      0.52,
+      2.4,
+    );
+  }
+
   public spawnRareAmbientSparkle(pos: THREE.Vector3): void {
     this.spawnDrop(
       pos.x + (Math.random() - 0.5) * 0.75,

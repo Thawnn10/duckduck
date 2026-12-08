@@ -22,6 +22,7 @@ interface GameHUDProps {
   showFps: boolean;
   language: Language;
   showJoystickOnDesktop: boolean;
+  remotePlayers?: Array<{ x: number; z: number; displayName: string }>;
   onPause: () => void;
   onCatch: () => void;
   onDock: () => void;
@@ -41,6 +42,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   showFps,
   language,
   showJoystickOnDesktop,
+  remotePlayers,
   onPause,
   onCatch,
   onDock,
@@ -191,7 +193,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               title="Pause (Esc)"
             />
           </div>
-          <Minimap hud={hud} size={minimapSize} />
+          <Minimap hud={hud} size={minimapSize} remotePlayers={remotePlayers} />
         </div>
       </div>
 
